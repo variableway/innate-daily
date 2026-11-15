@@ -16,6 +16,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      // 与 vite.config.ts 保持一致：@ui 指向仓库内 vendored 的 UI 组件。
+      // vitest 不继承 vite.config.ts 的 alias，漏配会让测试解析不到该路径。
+      "@ui": path.resolve(pkgDir, "src/components/ui/index.ts"),
       "#writing-files": path.resolve(
         pkgDir,
         `src/lib/content/bundled-files.${source}.ts`

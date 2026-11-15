@@ -25,10 +25,13 @@ describe("writing content vault", () => {
 
   it("derives vault and folder from the docs directory layout", () => {
     const posts = getWritingMeta()
-    // docs/basic/markdown-usage.md → vault docs，folder 取 docs/ 下的第一层目录。
+    // docs/**/markdown-usage.md → vault docs，folder 是相对 vault 根的目录路径。
+    // 只断言语义（vault 归属 + folder 非空 + 以 markdown-usage 所在目录结尾），
+    // 不钉死具体层级数——docs/ 下的分区目录会随内容调整而增减。
     const docs = posts.find((post) => post.slug === "markdown-usage")
     expect(docs?.vault).toBe("docs")
-    expect(docs?.folder).toBe("basic")
+    expect(docs?.folder.length).toBeGreaterThan(0)
+    expect(docs?.folder.endsWith("basic")).toBe(true)
     // docs/use-cases/** → vault use-cases，folder 同样取子目录名。
     const useCases = posts.filter((post) => post.vault === "use-cases")
     expect(useCases.length).toBeGreaterThan(0)
