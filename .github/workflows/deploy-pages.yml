@@ -31,10 +31,21 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install and build
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 质量门禁：lint / typecheck / test 先于 build。
+      # 只跑 build 的话，类型错、lint 告警与测试失败都不会拦住部署
+      # （曾经就这么漏过：@ui 别名只在 vite.config.ts 里配、vitest 解析不到，
+      # 两个测试文件加载失败，而 CI 依旧全绿）。
+      - name: Lint, typecheck and test
         run: |
-          pnpm install --frozen-lockfile
-          PUBLIC_PATH=./ pnpm build
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+
+      - name: Build
+        run: PUBLIC_PATH=./ pnpm build
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4

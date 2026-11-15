@@ -8,7 +8,6 @@ import { cn } from "@ui"
 import { useWritingContent } from "../lib/content/use-writing-content"
 import { postZoneId } from "../lib/writing/filter-posts"
 import { categoryMeta, folderMeta } from "../lib/writing/category-meta"
-import { prettyLabel } from "../lib/writing/pretty-label"
 import { sourceIcon, sourceLabel } from "../lib/collections/source"
 import {
   SoftChevronLeft,

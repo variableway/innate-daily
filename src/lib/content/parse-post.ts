@@ -19,9 +19,16 @@ export interface WritingPost extends PostMeta {
   metaCategory?: string
 }
 
+/**
+ * 从文件路径推导 vault 与相对路径。
+ *
+ * `_source` 是保留参数：vault 完全由路径里的 `/docs/`、`/use-cases/`、`/content/`
+ * 决定，内容范围收敛由 Vite 侧的 glob（bundled-files.{mode}.ts）负责，
+ * 与本参数无关。保留它是为了不改动 `fallbackSlug` / `parseWritingFile` 的签名。
+ */
 export function sourceFromFilePath(
   filePath: string,
-  source: WritingSource = resolveWritingSource(import.meta.env.VITE_WRITING_SOURCE)
+  _source: WritingSource = resolveWritingSource(import.meta.env.VITE_WRITING_SOURCE)
 ): {
   vault: WritingVault
   relative: string
