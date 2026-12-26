@@ -1,4 +1,4 @@
-/** 原型陈列（showcase）模块的数据类型。帧元数据来自 src/data/showcase/frames.json。 */
+/** 原型 show-case（showcase）模块的数据类型。帧元数据来自 src/data/showcase/frames.json。 */
 
 /** 来源：Daily 原型，还是 mira-workspace 的 show-case。 */
 export type ShowcaseSource = "daily" | "mira"

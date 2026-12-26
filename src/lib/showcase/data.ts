@@ -7,7 +7,7 @@ import type {
 } from "./types"
 
 /**
- * 原型陈列的数据入口。
+ * 原型 show-case 的数据入口。
  * - frames.json：三个 Daily 原型画布 + mira-workspace 的三套 show-case，只含元数据；
  * - 画布 HTML 在 src/data/showcase/canvas/，快照在 src/data/showcase/frames/，
  *   由 canvas-source.ts 按需内联；

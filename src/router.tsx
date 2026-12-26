@@ -101,7 +101,7 @@ const editRoute = createRoute({
   component: EditPage,
 })
 
-/** /showcase：原型陈列页（bento 网格 + 分类 + 画布入口）。 */
+/** /showcase：原型 show-case（bento 网格 + 分类 + 画布入口）。 */
 const showcaseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/showcase",

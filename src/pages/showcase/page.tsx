@@ -14,7 +14,7 @@ import {
 type ShowcaseView = "grid" | "canvas"
 
 /**
- * /showcase：原型陈列页，两种展现方式。
+ * /showcase：原型 show-case，两种展现方式。
  * - 分格：按气质把全部原型分到 6 类，bento 网格实时预览；点一格进入画布；
  * - 画布：左侧栏按种类列名称，右侧是画布展示（可缩放、拖动），← → 切换原型；
  * - 「编辑画布」打开这一套的可编辑画布；没有画布的来源（Mira 的 10 个 UI 方向）
@@ -72,7 +72,7 @@ export function ShowcasePage() {
     <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
       <header className="border-border flex h-12 shrink-0 items-center gap-3 border-b px-4 sm:px-6">
         <span className="text-muted-foreground hidden text-sm font-semibold sm:inline">
-          原型陈列
+          原型 show-case
         </span>
         <div
           role="tablist"
@@ -152,7 +152,7 @@ export function ShowcasePage() {
             ))}
 
             <p className="text-muted-foreground border-border border-t pt-4 text-xs leading-relaxed">
-              这一页只做陈列，不改画布；原型里的占位内容在页面上标有「示例」。
+              这一页只做原型 show-case，不改画布；原型里的占位内容在页面上标有「示例」。
               Daily 的 30 个原型来自三个可编辑画布；Mira 的 40 个方向来自
               mira-workspace 的 show-case（10 个 /showcase 路由快照 + 30 个第二轮画布）。
             </p>

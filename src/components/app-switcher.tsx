@@ -3,7 +3,7 @@ import { cn } from "@ui"
 import { SoftLayers, SoftLayoutGrid, SoftPenLine } from "./icons/soft-icons"
 
 /**
- * 全局悬浮视图切换：日常（笔记） ⇄ Collections（作品） ⇄ 陈列（原型陈列页）。
+ * 全局悬浮视图切换：日常（笔记） ⇄ Collections（作品） ⇄ 原型 show-case。
  * 由 RootLayout 固定在页面顶部居中，任何页面都存在。
  * 本地编辑入口在侧栏底部的 Settings 里（sidebar-settings.tsx）。
  */
@@ -56,12 +56,12 @@ export function AppSwitcher({ className }: { className?: string }) {
         type="button"
         role="tab"
         aria-selected={onShowcase}
-        title="原型陈列"
+        title="原型 show-case"
         className={itemClass(onShowcase)}
         onClick={() => navigate({ to: "/showcase" })}
       >
         <SoftLayoutGrid className="size-3.5 shrink-0" data-icon />
-        陈列
+        原型 show-case
       </button>
     </div>
   )
