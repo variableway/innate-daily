@@ -1,0 +1,2036 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily · 10 个个人风格主页原型画布</title>
+<style>
+/* ──────────────────────────────────────────────────────────────
+   Daily Landing Pages · Editable prototype canvas shell
+   Single-file, no external dependencies. 1440px desktop frames,
+   variable height per landing page.
+   ────────────────────────────────────────────────────────────── */
+:root {
+  --shell-bg: #e9e6df;
+  --panel: #fbfaf6;
+  --line: #d9d4ca;
+  --ink: #1d1b18;
+  --muted: #777168;
+  --accent: #5b3df5;
+  --accent-2: #3f2bc4;
+  --accent-soft: #ece8ff;
+  --danger: #a8473d;
+}
+html, body { height: 100%; }
+body.canvas-shell {
+  margin: 0;
+  overflow: hidden;
+  background: var(--shell-bg);
+  color: var(--ink);
+  font-family: "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+button, input { font: inherit; }
+
+.canvas-topbar {
+  position: fixed; inset: 0 0 auto 0; height: 54px; z-index: 30;
+  display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: #1b1917; color: #f5f1e8; border-bottom: 1px solid #34302a;
+}
+.canvas-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.canvas-topbar .brand-mark {
+  width: 27px; height: 27px; border-radius: 8px; background: #6c4dff; color: #fff;
+  display: grid; place-items: center; font-size: 14px; font-weight: 800; box-shadow: 0 0 0 1px rgba(255,255,255,.16) inset;
+}
+.canvas-topbar .doc-name { font-size: 12px; color: #bdb6a9; font-weight: 400; }
+.canvas-topbar .spacer { flex: 1; }
+.autosave-pill {
+  font-size: 10.5px; color: #a9d7bd; border: 1px solid #2f493d; background: #1e2c25;
+  height: 24px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 999px; white-space: nowrap;
+}
+.autosave-pill.saving { color: #f4d39a; border-color: #5a4728; background: #30271a; }
+.tb-btn {
+  height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #443f37;
+  background: #2a2722; color: #efebe1; font-size: 12px; cursor: pointer; white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease;
+}
+.tb-btn:hover { background: #36322b; border-color: #5a5348; }
+.tb-btn.primary { background: #f0c36a; color: #241f16; border-color: #f0c36a; font-weight: 700; }
+.tb-btn.primary:hover { background: #f6ce80; }
+.tb-btn:disabled { opacity: .4; cursor: default; }
+.canvas-zoom { font-size: 12px; color: #d7d0c2; min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.canvas-body { position: fixed; inset: 54px 0 0 0; display: flex; }
+.canvas-sidebar {
+  width: 238px; flex: 0 0 238px; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.side-head { padding: 14px 14px 11px; border-bottom: 1px solid var(--line); }
+.side-head h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+.side-head p { margin: 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.frame-list { flex: 1; overflow-y: auto; padding: 8px; }
+.frame-item {
+  width: 100%; display: flex; gap: 9px; align-items: flex-start; text-align: left;
+  padding: 9px 8px; margin-bottom: 4px; border-radius: 9px; border: 1px solid transparent;
+  background: transparent; cursor: pointer; color: inherit;
+}
+.frame-item:hover { background: #f1eee7; }
+.frame-item.active { background: var(--accent-soft); border-color: #cfc6fb; }
+.frame-num { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace; font-size: 10px; color: #918a7f; padding-top: 2px; width: 26px; flex: 0 0 26px; letter-spacing: .03em; }
+.frame-item.active .frame-num { color: var(--accent-2); font-weight: 700; }
+.frame-meta { min-width: 0; flex: 1; }
+.frame-meta strong { display: block; font-size: 12.5px; font-weight: 650; line-height: 1.35; }
+.frame-meta span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.frame-meta em { display: inline-block; margin-top: 4px; font-style: normal; font-size: 9.5px; color: #6f6980; background: #f0edf9; border: 1px solid #e0dbf0; border-radius: 999px; padding: 1px 6px; }
+.frame-item.active .frame-meta em { background: #fff; border-color: #d4cbf8; }
+.side-foot { padding: 10px 12px 12px; border-top: 1px solid var(--line); font-size: 10px; line-height: 1.6; color: var(--muted); }
+.side-foot b { color: #49443c; }
+
+.canvas-viewport { flex: 1; position: relative; overflow: hidden; background: #e6e3db; cursor: grab; }
+.canvas-viewport.panning { cursor: grabbing; }
+.canvas-viewport::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(#c7c2b7 1px, transparent 1.2px); background-size: 22px 22px; opacity: .55;
+}
+.canvas-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.canvas-frame-wrap { position: absolute; }
+.canvas-frame-label {
+  position: absolute; left: 0; top: -54px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+  color: #3b3730; user-select: none; pointer-events: none;
+}
+.canvas-frame-label b { font-size: 23px; font-weight: 750; letter-spacing: -.01em; }
+.canvas-frame-label span { font-size: 15px; color: #6f695f; }
+.canvas-frame-label em { font-style: normal; font-size: 11.5px; color: #8a8377; border: 1px solid #c9c3b7; border-radius: 999px; padding: 2px 8px; background: rgba(255,255,255,.45); }
+.canvas-frame {
+  position: relative; overflow: hidden; background: #fff;
+  box-shadow: 0 18px 50px rgba(31, 28, 22, .17), 0 0 0 1px rgba(31, 28, 22, .08);
+  cursor: default;
+}
+.canvas-frame-wrap.active .canvas-frame { box-shadow: 0 20px 60px rgba(31, 28, 22, .23), 0 0 0 2px var(--accent); }
+.layer { position: absolute; overflow: visible; }
+.layer > .layer-inner { width: 100%; height: 100%; }
+.canvas-frame:not(.clean) .layer:hover { outline: 1px dashed rgba(91, 61, 245, .55); outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.locked { cursor: default; }
+.canvas-frame:not(.clean) .layer.editing { outline: 2px solid #e06a3c; outline-offset: 2px; cursor: text; }
+.canvas-frame:not(.clean) .layer.editing > .layer-inner { user-select: text; cursor: text; }
+.canvas-frame.clean .layer { outline: none !important; pointer-events: none !important; }
+.canvas-frame .layer.locked { pointer-events: none; }
+
+.canvas-props {
+  width: 286px; flex: 0 0 286px; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.props-head { padding: 14px 14px 11px; border-bottom: 1px solid var(--line); }
+.props-head h2 { margin: 0 0 4px; font-size: 13px; }
+.props-head p { margin: 0; font-size: 10.5px; color: var(--muted); line-height: 1.6; }
+.props-scroll { flex: 1; overflow-y: auto; padding: 12px 14px 16px; }
+.prop-empty { font-size: 11.5px; line-height: 1.7; color: #5f5a51; background: #f2efe8; border: 1px solid #e3ded4; border-radius: 9px; padding: 10px 11px; }
+.prop-empty b { color: #2e2a24; }
+.prop-group { margin-bottom: 12px; }
+.prop-group label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 5px; letter-spacing: .02em; }
+.prop-group input[type="text"], .prop-group input[type="number"] {
+  width: 100%; height: 32px; border: 1px solid #d4cfc5; border-radius: 6px; background: #fff; padding: 0 9px;
+  font-size: 12px; color: var(--ink); outline: none;
+}
+.prop-group input:focus { border-color: #9a89f0; box-shadow: 0 0 0 2px #e7e2fb; }
+.prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.prop-btn { height: 32px; border-radius: 6px; border: 1px solid #d4cfc5; background: #fff; font-size: 12px; cursor: pointer; color: var(--ink); }
+.prop-btn:hover { background: #f4f1ea; }
+.prop-btn.danger { color: var(--danger); border-color: #e3c5c1; }
+.prop-btn.wide { grid-column: 1 / -1; }
+.props-tip { border-top: 1px solid var(--line); padding-top: 11px; margin-top: 4px; font-size: 10.5px; line-height: 1.7; color: var(--muted); }
+.props-tip kbd { display: inline-block; padding: 0 4px; border: 1px solid #cfc9bd; border-bottom-width: 2px; border-radius: 4px; background: #fff; font-family: inherit; font-size: 10px; color: #4a463f; }
+.status-line { font-size: 10.5px; color: #5f8a70; padding: 0 2px 8px; min-height: 18px; }
+.canvas-hint {
+  position: absolute; left: 14px; bottom: 12px; z-index: 5; padding: 7px 11px; border-radius: 8px;
+  background: rgba(27, 25, 23, .84); color: #f1ede4; font-size: 10.5px; pointer-events: none; backdrop-filter: blur(6px);
+  line-height: 1.4;
+}
+
+/* Clean export / screenshot mode */
+body.clean-mode { margin: 0; background: #fff; overflow: hidden; }
+body.clean-mode .canvas-topbar, body.clean-mode .canvas-sidebar, body.clean-mode .canvas-props,
+body.clean-mode .canvas-hint { display: none !important; }
+#clean-host { position: relative; overflow: hidden; }
+#clean-host .canvas-frame { box-shadow: none !important; outline: none !important; }
+
+@media (max-width: 1280px) {
+  .canvas-topbar .doc-name { display: none; }
+  .canvas-sidebar { width: 208px; flex-basis: 208px; }
+  .canvas-props { width: 250px; flex-basis: 250px; }
+}
+
+
+/* ── 00-common.css ── */
+/* Shared base for every landing page. All real styles are prefixed p1…p10. */
+.lp, .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  font-family: "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #1d1b18; line-height: 1.5; text-align: left; letter-spacing: 0;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.lp h1, .lp h2, .lp h3, .lp h4, .lp h5, .lp p { margin: 0; padding: 0; font-weight: inherit; }
+.lp ul, .lp ol { margin: 0; padding: 0; list-style: none; }
+.lp a { color: inherit; text-decoration: none; }
+.lp button { font: inherit; border: 0; background: none; padding: 0; color: inherit; }
+.lp code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+.lp .mono { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+.lp .serif { font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif; }
+.lp .kai { font-family: "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.lp .sample {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+  border: 1px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; white-space: nowrap; vertical-align: middle; line-height: 1;
+  font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+.lp .sample::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
+.lp .arrow { display: inline-block; font-family: "Helvetica Neue", Arial, sans-serif; }
+.lp .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.lp .layer-inner { height: 100%; }
+.lp [data-deco] { pointer-events: none; }
+
+/* ── 01-library.css ── */
+/* ── h01 私人图书室 · Five Shelves ─────────────────────────── */
+.lp.q1 { color: #f3e6cf; background: transparent; font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; }
+.lp.q1-bg {
+  background:
+    radial-gradient(900px 360px at 50% -4%, rgba(255, 208, 142, .24), transparent 70%),
+    linear-gradient(180deg, #1c130e 0%, #251811 42%, #1a110c 100%);
+}
+.lp.q1-bg::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 225, 190, .028) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 34px);
+}
+.q1-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding: 0 4px; }
+.q1-head .eyebrow { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .22em; color: #c49a63; }
+.q1-head h1 { margin-top: 7px; font-size: 40px; line-height: 1.15; font-weight: 700; color: #f6e8d2; letter-spacing: .02em; }
+.q1-head p { margin-top: 10px; max-width: 800px; font-size: 15px; line-height: 1.72; color: #cbb79c; }
+.q1-head .stamp { flex: none; text-align: right; color: #b08a5c; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; line-height: 1.85; padding-bottom: 4px; }
+.q1-head .stamp b { display: block; font-family: "Songti SC", serif; font-size: 20px; color: #e6c590; font-weight: 600; letter-spacing: .06em; margin-bottom: 2px; }
+
+.q1-col { height: 100%; display: flex; flex-direction: column; padding: 0 2px; }
+.q1-plaque {
+  display: flex; align-items: baseline; gap: 6px; padding: 11px 12px 10px;
+  background: linear-gradient(180deg, #2f2218 0%, #241811 100%);
+  border: 1px solid #5e452f; border-radius: 3px 3px 0 0;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 222, 170, .12);
+}
+.q1-plaque .num { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; color: #b98d54; letter-spacing: .06em; }
+.q1-plaque b { font-size: 23px; line-height: 1.1; font-weight: 700; color: #f3dfbd; letter-spacing: .04em; }
+.q1-plaque em { margin-left: auto; font-style: normal; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; color: #9b7b55; letter-spacing: .1em; }
+.q1-tag { padding: 12px 4px 14px; font-size: 13.5px; line-height: 1.5; color: #bda88b; font-style: italic; }
+.q1-books { display: flex; flex-direction: column; gap: 12px; padding: 0 4px; }
+.q1-book {
+  height: 74px; padding: 10px 13px 9px; border-radius: 2px 4px 4px 2px;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, .36), inset 5px 0 0 rgba(0, 0, 0, .24), inset -1px 0 0 rgba(255, 255, 255, .14);
+  display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+}
+.q1-book b { font-size: 15.5px; line-height: 1.28; font-weight: 700; letter-spacing: .01em; }
+.q1-book span { margin-top: 3px; font-family: "Inter", "PingFang SC", sans-serif; font-size: 10.5px; line-height: 1.3; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q1-book.clay { background: #8d3e30; color: #f9ead7; }
+.q1-book.mustard { background: #b2863b; color: #23180a; }
+.q1-book.forest { background: #33533f; color: #f1e8d3; }
+.q1-book.navy { background: #2c4560; color: #edf2f7; }
+.q1-book.plum { background: #5f3f5b; color: #f5eaf1; }
+.q1-book.sand { background: #d3bd92; color: #2a2013; }
+.q1-book.olive { background: #62633c; color: #f4f0dc; }
+.lp.q1-board { height: 11px; margin: 15px -4px 0; background: linear-gradient(180deg, #6d4d2e 0%, #4b321d 55%, #2c1c10 100%); box-shadow: 0 8px 14px rgba(0, 0, 0, .45); border-radius: 2px; }
+.q1-shelf-note { margin-top: 0; padding: 10px 4px 0; font-size: 12.5px; line-height: 1.62; color: #a99173; font-style: italic; }
+.q1-foot { display: flex; align-items: center; gap: 10px; font-family: "Inter", "PingFang SC", sans-serif; font-size: 11px; color: #8f7b62; padding: 0 4px; }
+.q1-foot .sample { color: #c39c68; height: 19px; font-size: 9px; padding: 0 7px; }
+.q1-foot .right { margin-left: auto; letter-spacing: .04em; }
+
+/* ── 02-contents.css ── */
+/* ── h02 一页目录 · Contents ───────────────────────────────── */
+.lp.q2 { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; color: #1f1b15; background: transparent; }
+.lp.q2-bg {
+  background:
+    radial-gradient(1100px 500px at 85% -8%, rgba(190, 154, 92, .16), transparent 70%),
+    linear-gradient(180deg, #f5efe3 0%, #f0e9db 100%);
+}
+.lp.q2-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(60, 40, 10, .018) 0 1px, transparent 1px 4px); }
+
+.q2-head { padding: 0 2px; }
+.q2-topline { display: flex; justify-content: space-between; align-items: center; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .18em; color: #7d705d; padding-bottom: 14px; border-bottom: 1px solid #c9bda8; }
+.q2-topline .red { color: #a8352a; }
+.q2-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 60px; padding-top: 22px; }
+.q2-hero .bigtitle { font-size: 104px; line-height: .98; font-weight: 700; letter-spacing: .08em; color: #1d1913; }
+.q2-hero .bigtitle small { display: block; margin-bottom: 10px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; letter-spacing: .3em; color: #a8352a; font-weight: 400; }
+.q2-intro { width: 560px; padding-bottom: 6px; }
+.q2-intro p { font-size: 17px; line-height: 1.85; color: #3a3227; }
+.q2-intro .note { margin-top: 8px; font-size: 13.5px; color: #857761; font-style: italic; }
+.q2-rule { margin-top: 22px; height: 5px; border-top: 2px solid #1f1a14; border-bottom: 1px solid #1f1a14; }
+
+.q2-ch { display: flex; align-items: center; gap: 26px; height: 100%; border-bottom: 1px solid #c4b7a1; padding: 0 2px; }
+.q2-num { flex: 0 0 76px; font-size: 44px; line-height: 1; font-weight: 700; font-style: italic; color: #a8352a; letter-spacing: -.02em; }
+.q2-title { flex: 0 0 228px; }
+.q2-title .kicker { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .18em; color: #8b7d68; }
+.q2-title h2 { margin-top: 3px; font-size: 30px; line-height: 1.2; font-weight: 700; color: #1c1812; letter-spacing: .02em; }
+.q2-title .en { margin-top: 4px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .08em; color: #7c705d; }
+.q2-entries { flex: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 38px; row-gap: 11px; align-content: center; padding-left: 30px; border-left: 1px dotted #b7a98f; min-width: 0; }
+.q2-entry { display: flex; align-items: baseline; min-width: 0; }
+.q2-entry .t { flex: 0 1 auto; font-size: 15.5px; line-height: 1.35; color: #262118; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 34px); }
+.q2-entry .lead { flex: 1 1 12px; min-width: 11px; border-bottom: 1px dotted #b3a68f; margin: 0 7px; transform: translateY(-4px); }
+.q2-entry .pg { flex: none; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; color: #8a7c66; letter-spacing: .04em; }
+.q2-entry.mono .t { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; letter-spacing: -.01em; }
+.q2-foot { display: flex; align-items: center; gap: 10px; font-family: "Inter", "PingFang SC", sans-serif; font-size: 11px; color: #7d705d; }
+.q2-foot .sample { color: #8a5a2f; height: 19px; font-size: 9px; padding: 0 7px; }
+.q2-foot .right { margin-left: auto; font-family: "Songti SC", serif; font-style: italic; font-size: 13px; color: #4a4032; }
+
+/* ── 03-terminal.css ── */
+/* ── h03 终端主目录 · ~/patpark ────────────────────────────── */
+.lp.q3 { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: #b9edc5; background: transparent; letter-spacing: -.01em; }
+.lp.q3-bg { background: radial-gradient(900px 520px at 62% 22%, rgba(52, 128, 88, .16), transparent 72%), #08110d; }
+.lp.q3-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(180, 255, 200, .022) 0 1px, transparent 1px 3px); }
+.q3-bar { height: 40px; display: flex; align-items: center; padding: 0 20px; background: linear-gradient(180deg, #16241d 0%, #101b16 100%); border-bottom: 1px solid #1c3528; }
+.q3-bar .dots { display: flex; gap: 8px; }
+.q3-bar .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3d4c44; display: block; }
+.q3-bar .dots i:nth-child(1) { background: #b4564b; }
+.q3-bar .dots i:nth-child(2) { background: #b58e44; }
+.q3-bar .dots i:nth-child(3) { background: #4d8a5e; }
+.q3-bar .title { flex: 1; text-align: center; font-size: 11.5px; color: #6d8f7c; letter-spacing: .02em; }
+.q3-bar .clock { font-size: 11px; color: #567263; width: 130px; text-align: right; }
+
+.q3-banner { font-size: 13.5px; line-height: 1.85; color: #a8d6b6; }
+.q3-banner .p-user { color: #6fe08f; }
+.q3-banner .p-path { color: #6db4ff; }
+.q3-banner .amber { color: #ffc56d; }
+.q3-banner .dim { color: #5e816e; }
+.q3-banner .big { font-size: 17px; color: #dcffe4; font-weight: 700; letter-spacing: 0; }
+
+.q3-pane { height: 100%; display: flex; flex-direction: column; border: 1px solid #1e3a2c; border-radius: 8px; background: rgba(9, 20, 15, .72); box-shadow: 0 14px 34px rgba(0, 0, 0, .32); overflow: hidden; }
+.q3-pane-head { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #122019; border-bottom: 1px solid #1c3528; font-size: 11px; color: #6e917d; letter-spacing: .02em; }
+.q3-pane-head b { color: #9bd7ab; font-weight: 600; }
+
+.q3-dirs { padding: 14px 12px; }
+.q3-dir { display: flex; align-items: center; height: 54px; padding: 0 10px; border-radius: 6px; margin-bottom: 5px; }
+.q3-dir.active { background: #173125; box-shadow: inset 2px 0 0 #6fe08f; }
+.q3-dir .cur { width: 16px; flex: none; color: #6fe08f; font-size: 12px; }
+.q3-dir .nm { width: 110px; flex: none; font-size: 14.5px; font-weight: 700; color: #d6ffe0; }
+.q3-dir .ct { width: 26px; flex: none; font-size: 12px; color: #ffc56d; text-align: right; margin-right: 12px; }
+.q3-dir .ds { font-size: 11px; color: #77998a; white-space: nowrap; }
+.q3-side-note { margin: 0 22px; margin-top: auto; padding-top: 12px; padding-bottom: 18px; border-top: 1px dashed #1f3b2d; font-size: 11px; line-height: 1.75; color: #5e816e; }
+.q3-side-note b { color: #a8d6b6; font-weight: 600; }
+
+.q3-tree { padding: 10px 16px 0; flex: 1; }
+.q3-line { display: grid; grid-template-columns: 64px 250px 1fr; align-items: baseline; height: 21px; font-size: 12.5px; line-height: 21px; }
+.q3-line .tr { display: block; height: 21px; position: relative; }
+.q3-line .tr::before, .q3-line .tr::after { content: ""; position: absolute; background: #356a51; }
+.q3-line .tr.l1::after { left: 6px; top: 10px; width: 20px; height: 1px; }
+.q3-line .tr.l1::before { left: 6px; top: 0; width: 1px; height: 21px; }
+.q3-line .tr.l1.last::before { height: 11px; }
+.q3-line .tr.l2::after { left: 20px; top: 10px; width: 20px; height: 1px; }
+.q3-line .tr.l2.cont::before { left: 6px; top: 0; width: 1px; height: 21px; }
+.q3-line .nm { color: #c8f5d3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q3-line .mt { color: #6e917d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; }
+.q3-line.dir .nm { color: #ffc56d; font-weight: 700; }
+.q3-line.dir .mt { color: #5f8c75; }
+.q3-line.dir .tr { color: #4b7c62; }
+
+.q3-prompt { display: flex; align-items: center; justify-content: space-between; font-size: 13px; line-height: 1.5; }
+.q3-prompt .cmd .p-user { color: #6fe08f; }
+.q3-prompt .cmd .p-path { color: #6db4ff; }
+.q3-prompt .cmd .arg { color: #e6ffe9; }
+.q3-prompt .cursor { display: inline-block; width: 8px; height: 15px; background: #8ef0a4; vertical-align: -2px; margin-left: 6px; }
+.q3-note { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-family: "Inter", "PingFang SC", sans-serif; font-size: 10.5px; color: #567263; letter-spacing: 0; }
+.q3-note .sample { color: #7fae8f; height: 18px; font-size: 8.5px; padding: 0 6px; }
+
+.q3-side-card { margin: 4px 18px 0; padding: 10px 12px; border: 1px dashed #214432; border-radius: 6px; font-size: 11px; line-height: 1.72; color: #6f9a83; }
+.q3-side-card b { color: #a8d6b6; font-weight: 600; }
+.q3-side-card .amber { color: #ffc56d; }
+
+/* ── 04-onepage.css ── */
+/* ── h04 一页履历 · One-page Site ──────────────────────────── */
+.lp.q4 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #171512; background: transparent; }
+.lp.q4-bg { background: #fbfaf7; }
+.lp.q4-bg::after { content: ""; position: absolute; left: 462px; top: 64px; bottom: 64px; width: 1px; background: #dfdad0; }
+
+.q4-left { display: flex; flex-direction: column; height: 100%; padding-top: 2px; }
+.q4-mono { width: 56px; height: 56px; border-radius: 14px; background: #171512; color: #fbfaf7; display: grid; place-items: center; font-family: "JetBrains Mono", Menlo, monospace; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.q4-name { margin-top: 22px; font-size: 64px; line-height: .96; font-weight: 800; letter-spacing: -.045em; color: #15130f; }
+.q4-role { margin-top: 12px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; letter-spacing: .12em; color: #8a8174; }
+.q4-bio { margin-top: 22px; font-size: 15px; line-height: 1.85; color: #4c463d; }
+.q4-bio b { color: #171512; font-weight: 600; }
+.q4-nav { margin-top: 30px; border-bottom: 1px solid #dcd6cb; }
+.q4-nav-item { display: flex; align-items: center; height: 43px; border-top: 1px solid #dcd6cb; }
+.q4-nav-item .n { width: 30px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #b0492f; }
+.q4-nav-item .t { font-size: 14.5px; font-weight: 600; color: #1b1814; }
+.q4-nav-item .c { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #857c6f; }
+.q4-nav-item .arr { margin-left: 10px; color: #a69d8f; font-size: 12px; }
+.q4-focus { margin-top: 26px; padding: 16px 18px; background: #f0ede5; border-radius: 12px; }
+.q4-focus .lab { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #8a7f6f; }
+.q4-focus p { margin-top: 6px; font-size: 13.5px; line-height: 1.7; color: #3d372e; }
+.q4-facts { margin-top: auto; padding-top: 16px; border-top: 1px solid #dcd6cb; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; line-height: 2; color: #7c7365; }
+.q4-facts b { color: #332e27; font-weight: 600; }
+
+.q4-sec-head { height: 48px; display: flex; align-items: baseline; gap: 12px; border-top: 2px solid #171512; padding-top: 11px; }
+.q4-sec-head .no { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 700; color: #b0492f; }
+.q4-sec-head h2 { font-size: 21px; line-height: 1.2; font-weight: 750; letter-spacing: -.01em; color: #15130f; }
+.q4-sec-head .en { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #9a9082; }
+.q4-sec-head .count { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #857c6f; }
+
+.q4-row { display: grid; grid-template-columns: 94px 1fr 168px; align-items: center; border-bottom: 1px solid #e6e1d7; column-gap: 10px; }
+.q4-row .date { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #8b8173; letter-spacing: .01em; }
+.q4-row .main { min-width: 0; }
+.q4-row .ttl { display: block; font-size: 15px; line-height: 1.35; font-weight: 650; color: #1a1713; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q4-row .desc { display: block; margin-top: 1px; font-size: 12px; line-height: 1.4; color: #756d61; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q4-row .tag { text-align: right; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; color: #8c8274; white-space: nowrap; }
+.q4-row .ttl.mono { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13.5px; letter-spacing: -.01em; }
+.q4-row.works { height: 60px; }
+.q4-row.ideas { height: 38px; }
+.q4-row.ideas .ttl { font-size: 14px; font-weight: 550; }
+.q4-row.skills { height: 42px; }
+.q4-row.repos { height: 40px; }
+.q4-row.tutorials { height: 38px; }
+.q4-row.tutorials .ttl { font-size: 14px; font-weight: 550; }
+
+.q4-foot { display: flex; align-items: center; gap: 9px; font-size: 11px; color: #8a8174; border-top: 1px solid #dcd6cb; padding-top: 10px; }
+.q4-foot .sample { color: #8a5a2f; height: 18px; font-size: 8.5px; padding: 0 6px; }
+.q4-foot .right { margin-left: auto; font-family: "Songti SC", serif; font-style: italic; font-size: 13px; color: #4f483d; }
+
+/* ── 05-doors.css ── */
+/* ── h05 五扇门 · Five Doors ──────────────────────────────── */
+.lp.q5 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; background: transparent; }
+.q5-head { height: 92px; display: flex; align-items: center; gap: 24px; padding: 0 48px; background: #f4eee1; border-bottom: 1px solid #d8cfbd; color: #1c1914; }
+.q5-head .brand { display: flex; align-items: baseline; gap: 12px; }
+.q5-head .brand b { font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+.q5-head .brand span { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .14em; color: #847a68; }
+.q5-head .mid { flex: 1; text-align: center; font-family: "Songti SC", "STSong", serif; font-size: 16px; color: #4d4538; }
+.q5-head .mid i { font-style: normal; color: #a34a34; }
+.q5-head .date { display: flex; align-items: center; gap: 7px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #7c7260; letter-spacing: .03em; white-space: nowrap; }
+.q5-head .date .sample { color: #8a5a2f; height: 18px; font-size: 8.5px; padding: 0 6px; }
+
+.q5-panel { position: relative; height: 100%; overflow: hidden; padding: 34px 26px 26px; display: flex; flex-direction: column; }
+.q5-ghost { position: absolute; top: 6px; right: 6px; font-family: "Songti SC", "STSong", Georgia, serif; font-size: 156px; line-height: 1; font-weight: 700; opacity: .13; letter-spacing: -.04em; pointer-events: none; }
+.q5-top { display: flex; align-items: center; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .11em; opacity: .84; }
+.q5-top .cn { font-family: "Inter", "PingFang SC", sans-serif; font-size: 11.5px; letter-spacing: .06em; font-weight: 600; }
+.q5-title { position: relative; margin-top: 44px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: .02em; }
+.q5-sub { margin-top: 8px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .14em; opacity: .74; }
+.q5-line { margin-top: 20px; font-size: 15.5px; line-height: 1.72; opacity: .92; }
+.q5-list { margin-top: 26px; }
+.q5-item { padding: 11px 0 12px; border-top: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 24%, transparent); }
+.q5-item .t { display: block; font-size: 15px; line-height: 1.38; font-weight: 650; letter-spacing: -.005em; }
+.q5-item .m { display: block; margin-top: 3px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; line-height: 1.45; opacity: .72; }
+.q5-item .t.mono { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; letter-spacing: -.02em; }
+.q5-bottom { margin-top: auto; padding-top: 18px; display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid currentColor; font-size: 12px; }
+.q5-bottom b { font-weight: 700; }
+.q5-bottom span { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; opacity: .78; letter-spacing: .05em; }
+.q5-panel.c-works { background: #bd5a41; color: #fdf1e4; }
+.q5-panel.c-ideas { background: #335e4b; color: #f2f1e4; }
+.q5-panel.c-skills { background: #e0b04f; color: #241c0d; }
+.q5-panel.c-repos { background: #2c4268; color: #eef2fb; }
+.q5-panel.c-tutorials { background: #6e4f6b; color: #f9eef5; }
+
+/* ── 06-directory.css ── */
+/* ── h06 五层楼 · Building Directory ───────────────────────── */
+.lp.q6 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #241e14; background: transparent; }
+.lp.q6-bg { background: radial-gradient(900px 520px at 18% 10%, rgba(212, 170, 98, .16), transparent 70%), linear-gradient(180deg, #1c3530 0%, #162b26 100%); }
+.lp.q6-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 5px); }
+.lp.q6-board { height: 100%; border: 9px solid #a8834d; border-radius: 5px; background: linear-gradient(180deg, #f5ecda 0%, #efe3cb 100%); box-shadow: 0 22px 52px rgba(0, 0, 0, .45), inset 0 0 0 1px #6d532f, inset 0 0 70px rgba(120, 90, 40, .13); position: relative; }
+.lp.q6-board::after { content: ""; position: absolute; left: 376px; top: 22px; bottom: 22px; width: 1px; background: #cdbb9a; }
+
+.q6-plaque { height: 100%; background: linear-gradient(180deg, #244239 0%, #1a332c 100%); border: 1px solid #8f6f3f; border-radius: 3px; color: #f2e7d0; padding: 42px 30px 30px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .04), 0 10px 24px rgba(50, 35, 10, .25); }
+.q6-plaque .kicker { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .2em; color: #c9a66a; }
+.q6-plaque h1 { margin-top: 18px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 46px; line-height: 1.08; font-weight: 700; color: #f6ecd6; letter-spacing: .01em; }
+.q6-plaque h1 span { display: block; margin-top: 8px; font-size: 30px; color: #d9b678; letter-spacing: .16em; }
+.q6-plaque .sub { margin-top: 14px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .12em; color: #a9b8a9; }
+.q6-plaque .rule { height: 1px; background: #5d7a6b; margin: 24px 0 20px; }
+.q6-plaque p { font-size: 14.5px; line-height: 1.9; color: #d3dccf; }
+.q6-plaque .stats { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.q6-plaque .stat { border: 1px solid #466356; border-radius: 2px; padding: 10px 12px; }
+.q6-plaque .stat b { display: block; font-family: "Songti SC", serif; font-size: 24px; color: #e7c98f; line-height: 1.1; }
+.q6-plaque .stat span { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; color: #93a89a; letter-spacing: .08em; }
+.q6-plaque .sign { margin-top: auto; padding-top: 16px; border-top: 1px solid #466356; font-family: "Songti SC", serif; font-style: italic; font-size: 14px; color: #c9b48a; display: flex; justify-content: space-between; align-items: baseline; }
+.q6-plaque .sign em { font-family: "JetBrains Mono", Menlo, monospace; font-style: normal; font-size: 9.5px; color: #8fa395; }
+
+.q6-floor { display: flex; align-items: stretch; height: 100%; padding: 10px 0; border-bottom: 1px solid #d4c5a8; }
+.q6-floor:last-child { border-bottom: 0; }
+.q6-badge { flex: 0 0 86px; border-radius: 3px; background: linear-gradient(160deg, #d9b777 0%, #b38f53 55%, #96733d 100%); color: #241b0d; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 3px 8px rgba(70, 50, 15, .25); margin: 2px 0; }
+.q6-badge b { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 34px; line-height: 1; font-weight: 700; }
+.q6-badge span { margin-top: 4px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8px; letter-spacing: .12em; opacity: .78; }
+.q6-meta { flex: 0 0 196px; padding: 6px 14px 0 16px; }
+.q6-meta h2 { font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 24px; line-height: 1.2; font-weight: 700; color: #221c12; letter-spacing: .02em; }
+.q6-meta .en { margin-top: 3px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .1em; color: #9a8154; }
+.q6-meta .tag { margin-top: 9px; font-size: 11.5px; line-height: 1.55; color: #7c6f59; }
+.q6-items { flex: 1; min-width: 0; padding: 4px 4px 0 6px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.q6-item { display: flex; align-items: baseline; min-width: 0; height: 24px; line-height: 24px; }
+.q6-item .dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #a8834d; margin-right: 9px; transform: translateY(-1px); }
+.q6-item .t { font-size: 14px; color: #282115; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q6-item .m { margin-left: 8px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; color: #94866c; white-space: nowrap; }
+.q6-item.mono .t { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12.5px; letter-spacing: -.01em; }
+.q6-item .m { flex: none; }
+.q6-foot { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 11px; color: #9db0a2; }
+.q6-foot .sample { color: #c9a66a; height: 18px; font-size: 8.5px; padding: 0 6px; }
+
+/* ── 07-bento.css ── */
+/* ── h07 五块拼图 · Bento Home ─────────────────────────────── */
+.lp.q7 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #231f1a; background: transparent; }
+.lp.q7-bg {
+  background:
+    radial-gradient(620px 420px at 88% 4%, rgba(255, 186, 142, .42), transparent 70%),
+    radial-gradient(560px 440px at 4% 92%, rgba(150, 220, 184, .38), transparent 70%),
+    radial-gradient(560px 420px at 52% 56%, rgba(196, 184, 255, .28), transparent 72%),
+    #f4f0e8;
+}
+.q7-tile { height: 100%; border-radius: 28px; padding: 24px 26px; border: 1px solid rgba(30, 24, 15, .07); box-shadow: 0 10px 26px rgba(50, 38, 16, .08), inset 0 1px 0 rgba(255, 255, 255, .55); display: flex; flex-direction: column; overflow: hidden; }
+.q7-th { display: flex; align-items: center; gap: 9px; flex: none; }
+.q7-th .ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+.q7-th .ic svg { width: 16px; height: 16px; display: block; }
+.q7-th h2 { font-size: 20px; line-height: 1.2; font-weight: 750; letter-spacing: -.02em; }
+.q7-th .en { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .13em; opacity: .55; margin-top: 1px; }
+.q7-th .ct { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; height: 22px; padding: 0 9px; border-radius: 999px; display: inline-flex; align-items: center; background: rgba(255, 255, 255, .6); border: 1px solid rgba(40, 30, 10, .08); }
+.q7-tag { margin-top: 8px; font-size: 12px; line-height: 1.55; opacity: .68; flex: none; }
+
+/* intro */
+.q7-intro { background: #1c1b20; color: #f6f1e7; border-color: rgba(255, 255, 255, .08); box-shadow: 0 16px 34px rgba(28, 24, 16, .22); padding: 24px 28px; }
+.q7-intro .top { display: flex; align-items: center; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #a7a093; }
+.q7-intro .top .live { display: inline-flex; align-items: center; gap: 6px; color: #b9e6c8; letter-spacing: .04em; font-size: 10px; }
+.q7-intro .top .live i { width: 6px; height: 6px; border-radius: 50%; background: #74d795; display: block; }
+.q7-intro h1 { margin-top: 10px; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+.q7-intro p { margin-top: 10px; font-size: 13px; line-height: 1.65; color: #c9c2b5; max-width: 470px; }
+.q7-intro p b { color: #f3ede1; font-weight: 600; }
+
+/* works */
+.q7-works { background: #ffe6da; color: #38221a; }
+.q7-works .ic { background: #f19d76; color: #3a1c10; }
+.q7-works .q7-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 11px; flex: 1; align-content: start; }
+.q7-work { background: rgba(255, 255, 255, .62); border: 1px solid rgba(90, 40, 20, .08); border-radius: 16px; padding: 11px 13px 10px; height: 106px; display: flex; flex-direction: column; min-width: 0; }
+.q7-work .wt { font-size: 15.5px; line-height: 1.25; font-weight: 750; letter-spacing: -.01em; }
+.q7-work .wd { margin-top: 3px; font-size: 11px; line-height: 1.42; color: #7a5546; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.q7-work .wf { margin-top: auto; display: flex; align-items: center; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; color: #956c5b; }
+.q7-work .wf b { font-weight: 600; color: #8a4c32; }
+.q7-work.last { grid-column: 1 / -1; }
+
+/* ideas */
+.q7-ideas { background: #fff2c7; color: #3a2f12; }
+.q7-ideas .ic { background: #e9c04c; color: #3d2f07; }
+.q7-ideas .list { margin-top: 10px; display: flex; flex-direction: column; }
+.q7-irow { display: flex; align-items: baseline; gap: 10px; height: 29px; line-height: 29px; border-top: 1px solid rgba(90, 70, 10, .12); }
+.q7-irow .d { flex: 0 0 58px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; color: #94803f; }
+.q7-irow .t { flex: 1; min-width: 0; font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* skills */
+.q7-skills { background: #dff2e2; color: #1f3327; }
+.q7-skills .ic { background: #78c394; color: #13351f; }
+.q7-skills .list { margin-top: 10px; display: flex; flex-direction: column; flex: 1; }
+.q7-srow { flex: 1; min-height: 0; padding: 7px 0 6px; border-top: 1px solid rgba(20, 70, 40, .13); display: flex; flex-direction: column; justify-content: center; }
+.q7-srow .n { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: -.02em; color: #163a24; }
+.q7-srow .d { margin-top: 2px; font-size: 10.5px; line-height: 1.38; color: #50705d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* repos */
+.q7-repos { background: #e9e4ff; color: #282044; }
+.q7-repos .ic { background: #a08fe9; color: #1f1747; }
+.q7-repos .list { margin-top: 10px; display: flex; flex-direction: column; flex: 1; }
+.q7-rrow { flex: 1; min-height: 0; padding: 6px 0 5px; border-top: 1px solid rgba(50, 30, 110, .13); display: flex; flex-direction: column; justify-content: center; }
+.q7-rrow .n { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12.5px; font-weight: 700; letter-spacing: -.02em; color: #241b4e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q7-rrow .d { margin-top: 2px; font-size: 10.5px; line-height: 1.38; color: #635a86; }
+.q7-repos .foot-note { margin-top: 6px; font-size: 10px; color: #766d9a; font-family: "JetBrains Mono", Menlo, monospace; }
+
+/* tutorials */
+.q7-tutorials { background: #dceeff; color: #172b40; }
+.q7-tutorials .ic { background: #77b0e6; color: #102c47; }
+.q7-tutorials .list { margin-top: 10px; display: flex; flex-direction: column; flex: 1; }
+.q7-trow { flex: 1; min-height: 0; padding: 6px 0 5px; border-top: 1px solid rgba(15, 60, 110, .13); display: flex; align-items: center; gap: 10px; }
+.q7-trow .k { flex: 0 0 52px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; color: #6c8dae; letter-spacing: .02em; }
+.q7-trow .body { flex: 1; min-width: 0; }
+.q7-trow .n { display: block; font-size: 13px; line-height: 1.3; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q7-trow .d { display: block; font-size: 10px; line-height: 1.35; color: #62829f; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.q7-foot { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: #857c6d; }
+.q7-foot .left { display: flex; align-items: center; gap: 8px; }
+.q7-foot .sample { color: #7d6a4f; height: 18px; font-size: 8.5px; padding: 0 6px; }
+.q7-foot .right { font-family: "Songti SC", serif; font-style: italic; font-size: 12.5px; color: #5d5547; }
+
+/* ── 08-constellation.css ── */
+/* ── h08 五个星座 · My Little Universe ─────────────────────── */
+.lp.q8 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #e9eefb; background: transparent; }
+.lp.q8-bg {
+  background:
+    radial-gradient(760px 520px at 50% -6%, rgba(74, 108, 206, .28), transparent 72%),
+    radial-gradient(620px 460px at 6% 92%, rgba(126, 80, 180, .2), transparent 72%),
+    radial-gradient(620px 460px at 96% 88%, rgba(46, 110, 160, .2), transparent 72%),
+    #070c1e;
+}
+.lp.q8-bg::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1.4px 1.4px at 24px 32px, rgba(255, 255, 255, .8), transparent),
+    radial-gradient(1px 1px at 92px 148px, rgba(190, 210, 255, .7), transparent),
+    radial-gradient(1.6px 1.6px at 170px 68px, rgba(255, 236, 190, .75), transparent),
+    radial-gradient(1px 1px at 210px 190px, rgba(255, 255, 255, .55), transparent),
+    radial-gradient(1.2px 1.2px at 130px 230px, rgba(170, 200, 255, .65), transparent);
+  background-size: 260px 260px; background-repeat: repeat; opacity: .85;
+}
+.q8-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.q8-sky .ln { fill: none; stroke: rgba(150, 178, 255, .26); stroke-width: 1; }
+.q8-sky .st { fill: #dfe8ff; }
+.q8-sky .glow { fill: #bfd2ff; filter: drop-shadow(0 0 6px rgba(160, 190, 255, .9)); }
+
+.q8-head { text-align: center; }
+.q8-head .eyebrow { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .26em; color: #8ea2cf; }
+.q8-head h1 { margin-top: 10px; font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: 46px; line-height: 1.12; font-weight: 700; letter-spacing: .08em; color: #f1f4ff; text-shadow: 0 0 26px rgba(130, 160, 255, .35); }
+.q8-head p { margin-top: 12px; font-size: 14px; line-height: 1.75; color: #a9b5d0; }
+.q8-head p b { color: #dfe6fb; font-weight: 600; }
+
+.q8-cl { height: 100%; padding: 20px 22px 18px; border-radius: 16px; background: linear-gradient(180deg, rgba(17, 26, 54, .72) 0%, rgba(10, 16, 36, .5) 100%); border: 1px solid rgba(140, 164, 230, .2); box-shadow: 0 12px 30px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .05); display: flex; flex-direction: column; }
+.q8-ch { display: flex; align-items: center; gap: 9px; }
+.q8-ch .sym { font-size: 15px; line-height: 1; }
+.q8-ch h2 { font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 23px; line-height: 1.2; font-weight: 700; letter-spacing: .04em; color: #f2f5ff; }
+.q8-ch .no { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #7f91bb; }
+.q8-tag { margin-top: 7px; padding-bottom: 10px; font-size: 12px; line-height: 1.5; color: #94a2c2; border-bottom: 1px dashed rgba(140, 164, 230, .2); }
+.q8-list { margin-top: 8px; display: flex; flex-direction: column; }
+.q8-item { display: flex; align-items: baseline; gap: 9px; height: 30px; line-height: 30px; min-width: 0; }
+.q8-item .bul { flex: none; width: 6px; height: 6px; border-radius: 50%; transform: translateY(-2px); box-shadow: 0 0 8px currentColor; background: currentColor; }
+.q8-item .t { flex: 0 1 auto; min-width: 0; font-size: 13.5px; color: #dfe6f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q8-item .m { flex: none; margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; color: #7c8cb2; padding-left: 8px; }
+.q8-item.mono .t { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; letter-spacing: -.01em; }
+.q8-item.desc { height: auto; line-height: 1.4; align-items: flex-start; padding: 9px 0 8px; border-top: 1px solid rgba(140, 164, 230, .12); }
+.q8-item.desc .bul { margin-top: 6px; }
+.q8-item.desc .body { flex: 1; min-width: 0; }
+.q8-item.desc .t { display: block; font-size: 15px; line-height: 1.35; white-space: normal; font-weight: 600; color: #eef2ff; }
+.q8-item.desc .d { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.5; color: #93a1c2; }
+.q8-item.desc .m { display: block; margin-left: 0; padding-left: 0; margin-top: 4px; font-size: 9.5px; color: #7e8fb8; }
+
+.q8-center { padding: 24px 26px 20px; border-color: rgba(140, 190, 255, .32); background: linear-gradient(180deg, rgba(22, 38, 76, .8) 0%, rgba(11, 20, 44, .62) 100%); box-shadow: 0 16px 40px rgba(0, 0, 0, .36), 0 0 40px rgba(90, 140, 240, .12), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.q8-center .q8-ch h2 { font-size: 28px; }
+.q8-center .q8-list { margin-top: 10px; }
+.q8-center .q8-quote { margin-top: auto; padding-top: 12px; border-top: 1px dashed rgba(140, 164, 230, .22); font-family: "Songti SC", "STSong", serif; font-size: 13.5px; line-height: 1.7; color: #9fb0d2; font-style: italic; }
+.q8-center .q8-quote b { display: block; margin-top: 4px; font-style: normal; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; color: #8496bd; letter-spacing: .08em; }
+
+.q8-c-works .q8-ch .sym, .q8-c-works .q8-item .bul { color: #ffb38a; }
+.q8-c-ideas .q8-ch .sym, .q8-c-ideas .q8-item .bul { color: #ffe08a; }
+.q8-c-skills .q8-ch .sym, .q8-c-skills .q8-item .bul { color: #9be7c4; }
+.q8-c-repos .q8-ch .sym, .q8-c-repos .q8-item .bul { color: #b9a8ff; }
+.q8-c-tutorials .q8-ch .sym, .q8-c-tutorials .q8-item .bul { color: #8fd3ff; }
+
+.q8-foot { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 10.5px; color: #7887a8; }
+.q8-foot .sample { color: #94a6cf; height: 18px; font-size: 8.5px; padding: 0 6px; }
+
+/* ── 09-newspaper.css ── */
+/* ── h09 头版小报 · The PatPark Times ──────────────────────── */
+.lp.q9 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #1c1a16; background: transparent; }
+.lp.q9-bg { background: radial-gradient(1100px 600px at 50% 0%, rgba(255, 250, 235, .55), transparent 70%), #ece4d2; }
+.lp.q9-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(60, 45, 20, .028) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(60, 45, 20, .02) 0 1px, transparent 1px 6px); }
+
+.q9-mast { display: flex; flex-direction: column; height: 100%; }
+.q9-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 7px; border-bottom: 1px solid #2a2620; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .06em; color: #5e5546; }
+.q9-title-row { display: grid; grid-template-columns: 170px 1fr 170px; align-items: center; padding: 10px 0 8px; }
+.q9-title-row .flank { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; line-height: 1.7; color: #6b6253; letter-spacing: .05em; }
+.q9-title-row .flank.r { text-align: right; }
+.q9-title-row h1 { text-align: center; font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: 78px; line-height: 1.02; font-weight: 700; letter-spacing: .1em; color: #16130f; }
+.q9-dateline { display: flex; justify-content: space-between; align-items: center; padding-top: 7px; border-top: 3px double #2a2620; font-size: 11.5px; color: #3d372e; }
+.q9-dateline b { font-weight: 700; }
+.q9-dateline .mid { font-family: "Songti SC", serif; font-style: italic; font-size: 13px; }
+
+.q9-story { height: 100%; display: flex; flex-direction: column; }
+.q9-story .kicker { display: flex; align-items: center; gap: 10px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .12em; color: #9b2f22; font-weight: 700; }
+.q9-story .kicker::after { content: ""; flex: 1; height: 1px; background: #9b2f22; }
+.q9-story h2 { margin-top: 8px; font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: 40px; line-height: 1.2; font-weight: 700; letter-spacing: .01em; color: #15120e; }
+.q9-story .deck { margin-top: 6px; font-family: "Songti SC", serif; font-size: 15.5px; line-height: 1.5; color: #4a4237; }
+.q9-story .body { margin-top: 10px; columns: 2; column-gap: 26px; font-size: 12.5px; line-height: 1.85; color: #332e27; text-align: justify; }
+.q9-story .body p { margin: 0; }
+.q9-story .body p + p { margin-top: 6px; }
+.q9-story .byline { margin-top: auto; padding-top: 6px; border-top: 1px solid #b9ad97; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; color: #7c705c; letter-spacing: .04em; display: flex; justify-content: space-between; }
+
+.q9-box { height: 100%; border: 1.5px solid #2a2620; background: rgba(255, 252, 243, .55); padding: 18px 22px 16px; display: flex; flex-direction: column; }
+.q9-box .bh { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #2a2620; }
+.q9-box .bh b { font-family: "Songti SC", serif; font-size: 19px; font-weight: 700; letter-spacing: .04em; }
+.q9-box .bh span { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .12em; color: #9b2f22; }
+.q9-box .quote { margin-top: 12px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 20px; line-height: 1.62; color: #211d17; }
+.q9-box .sign { margin-top: 8px; text-align: right; font-family: "Songti SC", serif; font-style: italic; font-size: 14px; color: #4b4235; }
+.q9-box .stats { margin-top: auto; display: flex; border-top: 1px solid #2a2620; padding-top: 9px; }
+.q9-box .stat { flex: 1; }
+.q9-box .stat b { display: block; font-family: "Songti SC", serif; font-size: 22px; line-height: 1.1; color: #16130f; }
+.q9-box .stat span { display: block; margin-top: 2px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8.5px; letter-spacing: .06em; color: #766b58; }
+
+.q9-sections-head { display: flex; align-items: center; gap: 14px; height: 100%; border-top: 2px solid #1c1a16; border-bottom: 1px solid #1c1a16; }
+.q9-sections-head h2 { font-family: "Songti SC", serif; font-size: 24px; font-weight: 700; letter-spacing: .05em; }
+.q9-sections-head .en { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #7c705c; }
+.q9-sections-head .r { margin-left: auto; font-family: "Songti SC", serif; font-style: italic; font-size: 12.5px; color: #5b5142; }
+
+.q9-col { height: 100%; display: flex; flex-direction: column; border-top: 2px solid #1c1a16; padding-top: 10px; }
+.q9-col .col-top { display: flex; align-items: baseline; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .08em; color: #9b2f22; }
+.q9-col .col-top .cnt { color: #7f735e; }
+.q9-col h3 { margin-top: 2px; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: .03em; color: #17140f; }
+.q9-col .col-en { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .12em; color: #857862; }
+.q9-col .col-tag { margin-top: 7px; padding-bottom: 8px; border-bottom: 1px solid #2a2620; font-family: "Songti SC", serif; font-size: 12.5px; line-height: 1.5; color: #4b4236; font-style: italic; }
+.q9-col .items { display: flex; flex-direction: column; }
+.q9-entry { padding: 8px 0 7px; border-bottom: 1px dotted #a99d86; }
+.q9-entry .et { font-family: "Songti SC", "STSong", serif; font-size: 14px; line-height: 1.38; font-weight: 600; color: #1e1a15; }
+.q9-entry.mono .et { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11.5px; font-weight: 600; letter-spacing: -.02em; line-height: 1.5; }
+.q9-entry .em { display: block; margin-top: 2px; font-size: 10px; line-height: 1.45; color: #6f6452; }
+.q9-entry.mono .em { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; }
+
+.q9-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 2px solid #1c1a16; padding-top: 8px; font-size: 10.5px; color: #6f6452; }
+.q9-foot .l { display: flex; align-items: center; gap: 8px; }
+.q9-foot .sample { color: #8a5a2f; height: 18px; font-size: 8.5px; padding: 0 6px; }
+.q9-foot .r { font-family: "Songti SC", serif; font-style: italic; font-size: 12.5px; color: #494134; }
+
+/* ── 10-blueprint.css ── */
+/* ── h10 五间房 · Blueprint Floor Plan ─────────────────────── */
+.lp.q10 { font-family: "Inter", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif; color: #e8f2ff; background: transparent; }
+.lp.q10-bg {
+  background-color: #0e3a70;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, .1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .1) 1px, transparent 1px),
+    radial-gradient(1000px 600px at 50% 10%, rgba(70, 140, 230, .25), transparent 72%);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+}
+.q10-head .top { display: flex; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .14em; color: #9cc2ec; }
+.q10-head h1 { margin-top: 8px; font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: .01em; color: #f4f9ff; }
+.q10-head h1 span { color: #a8d3ff; font-weight: 600; }
+.q10-head p { margin-top: 8px; font-size: 14px; line-height: 1.65; color: #b4cee9; }
+.q10-head p b { color: #eef6ff; font-weight: 600; }
+
+.q10-room { position: relative; height: 100%; border: 2px solid #d6e8ff; background: rgba(9, 36, 72, .58); padding: 13px 18px 12px; display: flex; flex-direction: column; box-shadow: inset 0 0 0 4px rgba(14, 58, 112, .72), inset 0 0 0 5px rgba(200, 224, 255, .22); overflow: hidden; }
+.q10-rh { display: flex; align-items: baseline; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .13em; color: #ffd98a; }
+.q10-rh .dim { color: #7da6d2; }
+.q10-room h2 { margin-top: 3px; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: .02em; color: #f3f9ff; }
+.q10-room h2 em { font-style: normal; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .12em; color: #9dc7ef; margin-left: 9px; font-weight: 500; }
+.q10-room .tag { margin-top: 4px; font-size: 12px; line-height: 1.45; color: #a9c5e4; }
+
+.q10-row { display: flex; align-items: baseline; gap: 9px; border-top: 1px dashed rgba(170, 205, 245, .22); padding: 6px 0 5px; min-width: 0; }
+.q10-row .ix { flex: 0 0 34px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; color: #ffd98a; letter-spacing: .04em; }
+.q10-row .body { flex: 1; min-width: 0; }
+.q10-row .t { display: block; font-size: 13.5px; line-height: 1.35; font-weight: 600; color: #ecf5ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q10-row .d { display: block; margin-top: 1px; font-size: 10.5px; line-height: 1.4; color: #9dbadb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q10-row.mono .t { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; letter-spacing: -.02em; }
+.q10-works .q10-row { padding: 7px 0 6px; }
+.q10-works .q10-row .t { font-size: 14.5px; }
+.q10-ideas .q10-row { padding: 5px 0 4px; height: 27px; align-items: center; }
+.q10-ideas .q10-row .t { font-size: 13px; }
+.q10-skills .q10-row { padding: 4px 0; height: 23px; align-items: center; }
+.q10-skills .q10-row .t { font-size: 12px; display: inline; }
+.q10-skills .q10-row .d { display: inline; margin-left: 8px; font-size: 10px; }
+.q10-tutorials .q10-row { padding: 5px 0 4px; }
+
+.q10-tb { height: 100%; border: 2px solid #d6e8ff; background: rgba(9, 36, 72, .46); display: flex; flex-direction: column; font-family: "Inter", "PingFang SC", sans-serif; }
+.q10-tb .tbh { padding: 12px 14px 10px; border-bottom: 2px solid #d6e8ff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9px; letter-spacing: .16em; color: #ffd98a; }
+.q10-tb .tbh b { display: block; margin-top: 4px; font-family: "Inter", "PingFang SC", sans-serif; font-size: 17px; color: #f2f8ff; letter-spacing: 0; }
+.q10-tb .cell { padding: 8px 14px 7px; border-bottom: 1px solid rgba(190, 216, 250, .35); }
+.q10-tb .cell label { display: block; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8px; letter-spacing: .13em; color: #8fb6df; }
+.q10-tb .cell b { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: #eef6ff; font-weight: 600; }
+.q10-tb .grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+.q10-tb .grid2 .cell:nth-child(odd) { border-right: 1px solid rgba(190, 216, 250, .35); }
+.q10-tb .legend { flex: 1; padding: 10px 14px 8px; border-bottom: 1px solid rgba(190, 216, 250, .35); }
+.q10-tb .legend .lt { font-family: "JetBrains Mono", Menlo, monospace; font-size: 8.5px; letter-spacing: .14em; color: #ffd98a; margin-bottom: 6px; }
+.q10-tb .lrow { display: flex; align-items: center; gap: 7px; height: 26px; font-size: 11.5px; color: #d9e9fb; }
+.q10-tb .lrow .cd { flex: none; width: 22px; height: 18px; border: 1px solid #9cc2ec; display: grid; place-items: center; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8.5px; color: #ffd98a; }
+.q10-tb .lrow .ct { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8.5px; color: #8fb6df; }
+.q10-tb .quote { padding: 10px 14px; border-bottom: 1px solid rgba(190, 216, 250, .35); font-family: "Songti SC", "STSong", serif; font-size: 13px; line-height: 1.65; color: #d4e4f7; font-style: italic; }
+.q10-tb .quote b { display: block; margin-top: 3px; font-family: "JetBrains Mono", Menlo, monospace; font-style: normal; font-size: 9px; color: #9cc2ec; letter-spacing: .06em; }
+.q10-tb .stamp { padding: 10px 14px 12px; display: flex; align-items: center; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 8.5px; color: #8fb6df; }
+.q10-tb .stamp .scalebar { display: flex; align-items: center; gap: 0; }
+.q10-tb .stamp .scalebar i { display: block; width: 26px; height: 6px; border: 1px solid #9cc2ec; border-right: 0; }
+.q10-tb .stamp .scalebar i:last-child { border-right: 1px solid #9cc2ec; background: rgba(156, 194, 236, .5); }
+.q10-tb .stamp b { color: #ffd98a; font-weight: 600; }
+
+.q10-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(190, 216, 250, .4); padding-top: 9px; font-size: 10.5px; color: #9bb9d9; }
+.q10-foot .l { display: flex; align-items: center; gap: 8px; }
+.q10-foot .sample { color: #ffd98a; height: 18px; font-size: 8.5px; padding: 0 6px; }
+.q10-foot .r { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .06em; }
+
+.q10-rnote { margin-top: auto; padding-top: 7px; border-top: 1px solid rgba(190, 216, 250, .35); font-family: "Songti SC", "STSong", serif; font-style: italic; font-size: 11.5px; line-height: 1.5; color: #9fc0e4; }
+.q10-tb .legend .lsum { margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(190, 216, 250, .35); font-size: 10.5px; line-height: 1.65; color: #9dc2e8; }
+
+</style>
+</head>
+<body class="canvas-shell">
+<script>
+window.LP_FRAMES = [];
+
+/* ── 01-library.js ── */
+(function () {
+  const book = (w, cls, title, meta) => `<div class="q1-book ${cls}" style="width:${w}%"><b>${title}</b><span>${meta}</span></div>`;
+
+  const shelves = [
+    {
+      id: 'h1-works', x: 52, name: '书架 · 个人作品', title: '作品集', en: 'WORKS · 5', num: '01', tag: '做出来、给人用的东西。',
+      books: [
+        book(96, 'clay', 'Innate Daily', '写作站 · 2026-10-26'),
+        book(100, 'navy', 'Spark CLI', 'Go 开发自动化 · 2026-10-22'),
+        book(92, 'sand', '随意上海', '城市文化站 · 2026-05-31'),
+        book(98, 'forest', 'Innate Feeds', 'GitHub 浏览器 · 2026-10-31'),
+        book(94, 'plum', 'Innate vYtDL', 'yt-dlp 下载器 · 2026-11-07')
+      ],
+      note: '每一件都还在跑，网址和仓库都还开着。'
+    },
+    {
+      id: 'h1-ideas', x: 320, name: '书架 · 个人想法', title: '想法集', en: 'IDEAS · 5', num: '02', tag: '还没想完、但先写下来的。',
+      books: [
+        book(100, 'mustard', '站点结构重构规划', 'Re-think Daily Site · 2026-12-15'),
+        book(94, 'forest', 'Idea Inbox 到成品', '流水线参考调研 · 2026-12-15'),
+        book(98, 'navy', '从每日计划到可分享产出', '产品调研 · 2026-12-15'),
+        book(92, 'clay', 'Skills 区域与自用', '先解决自己的问题 · 2026-12-15'),
+        book(96, 'sand', '测试全绿的一天', '每日记录 · 2026-12-16')
+      ],
+      note: '写下来的比做完的多，这很正常。'
+    },
+    {
+      id: 'h1-skills', x: 588, name: '书架 · SKILL 集合', title: 'SKILL 集', en: 'SKILLS · 3', num: '03', tag: '写给 Agent 的三条小规矩。',
+      books: [
+        book(100, 'olive', 'daily-collections', '把作品加入 Collections 作品墙'),
+        book(94, 'navy', 'create-repo', '创建 GitHub / Gitee 仓库并推送'),
+        book(98, 'clay', 'deploy-daily', '部署到 GitHub Pages 并汇报')
+      ],
+      note: '先自己用顺了，才留在仓库里。'
+    },
+    {
+      id: 'h1-repos', x: 856, name: '书架 · GitHub 仓库', title: 'GitHub 仓库', en: 'REPOS · 4', num: '04', tag: '代码都摊在 GitHub 上。',
+      books: [
+        book(100, 'navy', 'variableway/innate-daily', 'React · 公开'),
+        book(94, 'plum', 'variableway/spark-cli', 'Go · 公开'),
+        book(98, 'forest', 'variableway/innate-feeds', 'React · 公开'),
+        book(92, 'mustard', 'qdriven/innate-vytdl', 'Go · 公开')
+      ],
+      note: '没有星标数字，只有公开的代码。'
+    },
+    {
+      id: 'h1-tutorials', x: 1124, name: '书架 · 教程', title: '教程集', en: 'TUTORIALS · 5', num: '05', tag: '从零写起，写给上个月的自己。',
+      books: [
+        book(100, 'clay', 'Golang CLI 入门 · 第一课', '以 spark 为贯穿案例 · 2026-11-07'),
+        book(94, 'navy', 'Node + TypeScript 入门', 'docmd init 五分钟建站 · 2026-11-07'),
+        book(98, 'sand', 'Markdown 写作指南', 'frontmatter 与 mermaid · 2026-11-07'),
+        book(92, 'forest', '拥有你自己的 Daily · 1/4', '在哪里写 · 2026-11-10'),
+        book(96, 'plum', '44 门 Excel 交互教程', '契约驱动流水线 · 2026-11-10')
+      ],
+      note: '从零开始写，不默认你已会什么。'
+    }
+  ];
+
+  const shelfHTML = (s) => `<div class="lp q1"><div class="q1-col">
+    <div class="q1-plaque"><span class="num">${s.num}</span><b>${s.title}</b><em>${s.en}</em></div>
+    <p class="q1-tag">${s.tag}</p>
+    <div class="q1-books">${s.books.join('')}</div>
+    <div class="q1-board"></div>
+    <p class="q1-shelf-note">${s.note}</p>
+  </div></div>`;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h01', no: 'h01', name: '私人图书室', en: 'Five Shelves', mood: '胡桃木书房 · 五列书架 · 书脊条目 · 暖灯',
+    w: 1440, h: 850, bg: '#1c130e',
+    summary: '把主页做成一面胡桃木书架：五列对应五个集合，每条内容是一本可以抽出来的书。上方是书房名匾与第一人称自述，底部标注示意排版。',
+    layers: [
+      { id: 'h1-bg', name: '背景 · 书房木墙', x: 0, y: 0, w: 1440, h: 850, locked: true, html: `<div class="lp q1 q1-bg"></div>` },
+      { id: 'h1-head', name: '名匾与自述', x: 52, y: 42, w: 1336, h: 138, html: `<div class="lp q1"><div class="q1-head">
+        <div><div class="eyebrow">PATPARK'S PRIVATE LIBRARY · EST. 2026</div>
+        <h1>我的五架书，都在这里</h1>
+        <p>我是 PatPark。做过的作品、没想完的念头、写给 Agent 的 Skills、放在 GitHub 的仓库和从零讲起的教程，一架一架排好。不卖，也不外借。</p></div>
+        <div class="stamp"><b>五架 · 22 条</b>更新至 2026-12-16<br>夜里写，白天用</div>
+      </div></div>` },
+      ...shelves.map((s) => ({ id: s.id, name: s.name, x: s.x, y: 198, w: 252, h: 590, html: shelfHTML(s) })),
+      { id: 'h1-foot', name: '底部说明', x: 52, y: 804, w: 1336, h: 30, html: `<div class="lp q1"><div class="q1-foot"><span class="sample">示例</span><span>书架是示意排版；书名、日期、仓库与简介取自 innate-daily 仓库公开记录，截至 2026-12-16。</span><span class="right">— PatPark</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 02-contents.js ── */
+(function () {
+  const chapters = [
+    {
+      id: 'h2-works', num: '01', kicker: 'CHAPTER ONE', title: '作品集', en: 'WORKS · 5 条', cls: '',
+      entries: [
+        ['Innate Daily', '006'], ['Spark CLI', '014'], ['随意上海', '020'], ['Innate Feeds', '026'], ['Innate vYtDL', '032']
+      ]
+    },
+    {
+      id: 'h2-ideas', num: '02', kicker: 'CHAPTER TWO', title: '想法集', en: 'IDEAS · 5 条', cls: '',
+      entries: [
+        ['Re-think Daily Site：站点结构重构规划', '040'], ['Idea Inbox 到成品输出的流水线参考', '048'], ['从每日计划到可分享产出', '054'], ['Skills 区域与「先解决自己的问题」', '060'], ['2026-12-16：测试全绿的一天', '062']
+      ]
+    },
+    {
+      id: 'h2-skills', num: '03', kicker: 'CHAPTER THREE', title: 'SKILL 集', en: 'SKILLS · 3 条', cls: 'mono',
+      entries: [
+        ['daily-collections', '070'], ['create-repo', '071'], ['deploy-daily', '072']
+      ]
+    },
+    {
+      id: 'h2-repos', num: '04', kicker: 'CHAPTER FOUR', title: 'GitHub 仓库', en: 'REPOSITORIES · 4 条', cls: 'mono',
+      entries: [
+        ['variableway/innate-daily', '080'], ['variableway/spark-cli', '082'], ['variableway/innate-feeds', '084'], ['qdriven/innate-vytdl', '086']
+      ]
+    },
+    {
+      id: 'h2-tutorials', num: '05', kicker: 'CHAPTER FIVE', title: '教程集', en: 'TUTORIALS · 5 条', cls: '',
+      entries: [
+        ['Golang CLI 入门 · 第一课', '090'], ['Node + TypeScript 入门 · 第一课', '098'], ['Markdown 写作指南', '106'], ['拥有你自己的 Daily · 1/4', '114'], ['44 门 Excel 交互教程是怎么长出来的', '122']
+      ]
+    }
+  ];
+
+  const chHTML = (c) => `<div class="lp q2"><div class="q2-ch">
+    <div class="q2-num">${c.num}</div>
+    <div class="q2-title"><div class="kicker">${c.kicker}</div><h2>${c.title}</h2><div class="en">${c.en}</div></div>
+    <div class="q2-entries">${c.entries.map(([t, p]) => `<div class="q2-entry ${c.cls}"><span class="t">${t}</span><span class="lead"></span><span class="pg">${p}</span></div>`).join('')}</div>
+  </div></div>`;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h02', no: 'h02', name: '一页目录', en: 'Contents', mood: '米色纸张 · 书籍目录 · 五章编号 · 衬线红字',
+    w: 1440, h: 1180, bg: '#f2ecdf',
+    summary: '把主页排成一本书的目录页：顶部是「目录」大字与第一人称引言，下面五章（作品、想法、SKILL、仓库、教程）各占一行，章节号、条目与页码用点线引导，安静而有秩序。',
+    layers: [
+      { id: 'h2-bg', name: '背景 · 米色纸', x: 0, y: 0, w: 1440, h: 1180, locked: true, html: `<div class="lp q2 q2-bg"></div>` },
+      { id: 'h2-head', name: '目录页头', x: 96, y: 56, w: 1248, h: 252, html: `<div class="lp q2"><div class="q2-head">
+        <div class="q2-topline"><span>PATPARK · 个人主页</span><span class="red">目录 · CONTENTS</span><span>二〇二六 · 冬</span></div>
+        <div class="q2-hero">
+          <div class="bigtitle"><small>MY PERSONAL HOME PAGE</small>目 录</div>
+          <div class="q2-intro"><p>我是 PatPark。我把做过的、想过的、写给 Agent 用的、放在 GitHub 上的和从零写起的教程，编成五章。你可以从任意一章翻起。</p><p class="note">没有封面故事——目录就是我的主页。</p></div>
+        </div>
+        <div class="q2-rule"></div>
+      </div></div>` },
+      ...chapters.map((c, i) => ({ id: c.id, name: `第 ${c.num} 章 · ${c.title}`, x: 96, y: 328 + i * 152, w: 1248, h: 152, html: chHTML(c) })),
+      { id: 'h2-foot', name: '版权行与说明', x: 96, y: 1124, w: 1248, h: 28, html: `<div class="lp q2"><div class="q2-foot"><span class="sample">示例</span><span>目录为示意排版，页码仅用于版式；章节条目取自 innate-daily 仓库公开记录，截至 2026-12-16。</span><span class="right">— PatPark，写于 2026 年 12 月</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 03-terminal.js ── */
+(function () {
+  const dirs = [
+    ['works/', '5', '个人作品集合'], ['ideas/', '5', '个人想法集合'], ['skills/', '3', 'SKILL 集合'],
+    ['repos/', '4', 'GitHub 仓库集合'], ['tutorials/', '5', '教程集合']
+  ];
+  const tree = [
+    ['works/', '5 条 · 我做过的东西', [
+      ['innate-daily', 'Innate Daily — 日常写作与 Collections 工作台 · 2026-10-26'],
+      ['spark-cli', 'Spark CLI — Go 写的开发自动化命令行 · 2026-10-22'],
+      ['suiyi-shanghai', '随意上海 — 城市文化探索站，六个板块 · 2026-05-31'],
+      ['innate-feeds', 'Innate Feeds — GitHub Trending / Starred 浏览 · 2026-10-31'],
+      ['innate-vytdl', 'Innate vYtDL — 封装 yt-dlp 的下载器 · 2026-11-07']
+    ]],
+    ['ideas/', '5 条 · 边想边写下的', [
+      ['rethink-site-refactor-plan', 'Re-think Daily Site：站点结构重构规划 · 2026-12-15'],
+      ['rethink-site-research-overview', '三路调研总览：索引与跨报告结论 · 2026-12-15'],
+      ['daily-plan-to-output', '从每日计划到可分享产出 · 2026-12-15'],
+      ['idea-to-output-pipeline', 'Idea Inbox 到成品输出的流水线调研 · 2026-12-15'],
+      ['2026-12-16-daily', '测试全绿的一天：每日记录 · 2026-12-16']
+    ]],
+    ['skills/', '3 条 · 写给 Agent 的规矩', [
+      ['collections', 'daily-collections — 把作品加入 Collections 作品墙'],
+      ['create-repo', 'create-repo — 创建 GitHub / Gitee 仓库并完成首次推送'],
+      ['deploy', 'deploy-daily — 部署到 GitHub Pages 并汇报改了什么']
+    ]],
+    ['repos/', '4 条 · 都公开在 GitHub', [
+      ['variableway/innate-daily', '这个站自己 · React · 公开'],
+      ['variableway/spark-cli', '日常开发自动化 CLI · Go · 公开'],
+      ['variableway/innate-feeds', 'Trending / Starred 浏览器 · React · 公开'],
+      ['qdriven/innate-vytdl', 'yt-dlp 下载器 CLI / TUI · Go · 公开']
+    ]],
+    ['tutorials/', '5 条 · 从零讲起', [
+      ['golang-cli-101', 'Golang CLI 入门 · 第一课 · 2026-11-07'],
+      ['nodejs-typescript-101', 'Node + TypeScript 入门 · 第一课 · 2026-11-07'],
+      ['markdown-usage', 'Markdown 写作指南：基本用法与图表 · 2026-11-07'],
+      ['own-your-daily-1', '拥有你自己的 Daily · 1/4 · 在哪里写 · 2026-11-10'],
+      ['excel-interactive-44', '44 门 Excel 交互教程是怎么「长」出来的 · 2026-11-10']
+    ]]
+  ];
+
+  let treeLines = `<div class="q3-line dir"><span class="tr"></span><span class="nm" style="color:#6fae8d">~/patpark</span><span class="mt">5 个目录 · 22 条记录</span></div>`;
+  tree.forEach(([name, note, items], di) => {
+    const lastDir = di === tree.length - 1;
+    treeLines += `<div class="q3-line dir"><span class="tr l1${lastDir ? ' last' : ''}"></span><span class="nm">${name}</span><span class="mt">${note}</span></div>`;
+    items.forEach(([fn, meta], i) => {
+      treeLines += `<div class="q3-line"><span class="tr l2${lastDir ? '' : ' cont'}"></span><span class="nm">${fn}</span><span class="mt">${meta}</span></div>`;
+    });
+  });
+
+  const dirLines = dirs.map(([nm, ct, ds], i) => `<div class="q3-dir${i === 0 ? ' active' : ''}"><span class="cur">${i === 0 ? '▸' : ''}</span><span class="nm">${nm}</span><span class="ct">${ct}</span><span class="ds">${ds}</span></div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-h03', no: 'h03', name: '终端主目录', en: 'Home Dir', mood: '墨绿终端 · 双栏 TUI · 目录树 · 磷光等宽字',
+    w: 1440, h: 1000, bg: '#08110d',
+    summary: '把主页做成打开终端后的第一屏：whoami 和 cat about.txt 报上名字，左边是五个目录与计数，右边用 tree 把五类内容全部摊开，最底下一行是等着你输入的提示符。',
+    layers: [
+      { id: 'h3-bg', name: '背景 · 终端墨绿', x: 0, y: 0, w: 1440, h: 1000, locked: true, html: `<div class="lp q3 q3-bg"></div>` },
+      { id: 'h3-bar', name: '窗口标题栏', x: 0, y: 0, w: 1440, h: 40, html: `<div class="lp q3"><div class="q3-bar"><div class="dots"><i></i><i></i><i></i></div><div class="title">patpark@daily: ~/patpark — zsh — 1440×1000</div><div class="clock">DEC 16 · 21:40</div></div></div>` },
+      { id: 'h3-banner', name: '登录信息与自述', x: 48, y: 60, w: 1344, h: 154, html: `<div class="lp q3"><div class="q3-banner">
+        <div><span class="dim">Last login: Wed Dec 16 21:40:02 on ttys001</span></div>
+        <div><span class="p-user">patpark@daily</span> <span class="p-path">~</span> % whoami</div>
+        <div class="big">PatPark <span class="amber">—</span> 自己写，自己用，顺手摊在这里。</div>
+        <div><span class="p-user">patpark@daily</span> <span class="p-path">~</span> % cat about.txt</div>
+        <div>我是 PatPark。这五个目录就是我的主页：做过的作品、没想完的想法、写给 Agent 用的 Skill、放在 GitHub 的仓库、从零写起的教程。没有菜单栏，也不弹窗。</div>
+      </div></div>` },
+      { id: 'h3-side', name: '左栏 · 五个目录', x: 48, y: 232, w: 330, h: 664, html: `<div class="lp q3"><div class="q3-pane">
+        <div class="q3-pane-head"><b>~/patpark</b><span>5 DIRS</span></div>
+        <div class="q3-dirs">${dirLines}</div>
+        <div class="q3-side-card"><b>$ cat today.txt</b><br><span class="amber">2026-12-16</span> · 测试全绿的一天<br>把 pnpm test 从 76 passed / 2 failed<br>修到 85 passed 全绿，然后才睡。</div>
+        <div class="q3-side-note"><b>总共 22 条</b> · 更新于 2026-12-16<br>没有隐藏文件：private/ 只留在本地，<br>不在这棵树里，也不会被构建。</div>
+      </div></div>` },
+      { id: 'h3-tree', name: '右栏 · 全目录树', x: 396, y: 232, w: 996, h: 664, html: `<div class="lp q3"><div class="q3-pane">
+        <div class="q3-pane-head"><b>tree ~/patpark -L 2</b><span>按目录排，不按热度排</span></div>
+        <div class="q3-tree">${treeLines}</div>
+      </div></div>` },
+      { id: 'h3-prompt', name: '提示符与底部说明', x: 48, y: 912, w: 1344, h: 62, html: `<div class="lp q3"><div class="q3-prompt">
+        <div class="cmd"><span class="p-user">patpark@daily</span> <span class="p-path">~</span> % open <span class="arg">~/patpark/works/innate-daily</span><span class="cursor"></span></div>
+      </div>
+      <div class="q3-note"><span class="sample">示例</span><span>终端为示意排版；路径与条目取自 innate-daily 仓库与 collections.json，截至 2026-12-16。</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 04-onepage.js ── */
+(function () {
+  const secHead = (no, title, en, count) => `<div class="q4-sec-head"><span class="no">${no}</span><h2>${title}</h2><span class="en">${en}</span><span class="count">${count}</span></div>`;
+  const row = (cls, date, ttl, desc, tag, mono) => `<div class="q4-row ${cls}"><span class="date">${date}</span><span class="main"><span class="ttl${mono ? ' mono' : ''}">${ttl}</span><span class="desc">${desc}</span></span><span class="tag">${tag}</span></div>`;
+
+  const works = [
+    row('works', '2026.10.26', 'Innate Daily', '日常写作与 Collections 工作台 · React + Vite + TanStack Router', '这个站自己'),
+    row('works', '2026.10.22', 'Spark CLI', '日常开发自动化与 AI Skill 后端的 Go 命令行', 'Go · CLI'),
+    row('works', '2026.05.31', '随意上海', '上海城市文化探索指南 · 展览、演出、电影、街道六个板块', '城市文化'),
+    row('works', '2026.10.31', 'Innate Feeds', 'GitHub Trending / Starred 浏览器，附社区 issues 摘要', 'React'),
+    row('works', '2026.11.07', 'Innate vYtDL', '封装 yt-dlp 的 Go CLI / TUI，支持 1800+ 站点', 'Go · 下载')
+  ].join('');
+  const ideas = [
+    row('ideas', '2026.12.15', 'Re-think Daily Site：站点结构重构规划', '按两条流水线重排站点，先调研、后规划', '规划 · 已发布'),
+    row('ideas', '2026.12.15', 'Idea Inbox 到成品输出的流水线参考', 'Tana、Heptabase、Obsidian Publish 等 8 个站点', '调研 · 已发布'),
+    row('ideas', '2026.12.15', '从每日计划到可分享产出', 'Sunsama、Amazing Marvin、Day One 的每日闭环', '调研 · 已发布'),
+    row('ideas', '2026.12.15', 'Skills 区域与「先解决自己的问题」', 'Agent Skills 生态与个人知识站怎么开篇', '调研 · 已发布'),
+    row('ideas', '2026.12.16', '2026-12-16：测试全绿的一天', '把 pnpm test 从 76 passed / 2 failed 修到 85 passed', '每日 · 已发布')
+  ].join('');
+  const skills = [
+    row('skills', 'SKILL.md', 'daily-collections', '把作品加入 daily 站的 Collections 作品墙', 'Agent skill', true),
+    row('skills', 'SKILL.md', 'create-repo', '创建 GitHub / Gitee 远程仓库并完成首次推送', 'Agent skill', true),
+    row('skills', 'SKILL.md', 'deploy-daily', '部署到 GitHub Pages，汇报改了什么、为什么、在哪', 'Agent skill', true)
+  ].join('');
+  const repos = [
+    row('repos', '公开', 'variableway/innate-daily', '个人写作与作品展示站 · Vite + React 19 + TanStack Router', 'React · TS', true),
+    row('repos', '公开', 'variableway/spark-cli', '日常开发自动化与 AI Skill 后端', 'Go', true),
+    row('repos', '公开', 'variableway/innate-feeds', 'GitHub Trending / Starred 浏览器', 'React · TS', true),
+    row('repos', '公开', 'qdriven/innate-vytdl', '封装 yt-dlp 的 CLI / TUI 与后台服务', 'Go', true)
+  ].join('');
+  const tutorials = [
+    row('tutorials', '2026.11.07', 'Golang CLI 入门 · 第一课', '面向零基础，以 spark 项目为贯穿案例', '入门课'),
+    row('tutorials', '2026.11.07', 'Node + TypeScript 入门 · 第一课', '先用 docmd init 五分钟建一个文档站', '入门课'),
+    row('tutorials', '2026.11.07', 'Markdown 写作指南：基本用法与图表', 'frontmatter、GFM 语法与 mermaid 图表', '写作规范'),
+    row('tutorials', '2026.11.10', '拥有你自己的 Daily · 1/4 · 在哪里写', 'fork 下来就是你自己的站：三个写作入口', '系列 1/4'),
+    row('tutorials', '2026.11.10', '44 门 Excel 交互教程是怎么「长」出来的', '契约驱动流水线：课程与讲解视频一起长出来', '案例')
+  ].join('');
+
+  const navItems = [
+    ['01', '作品', '5'], ['02', '想法', '5'], ['03', 'SKILL', '3'], ['04', 'GitHub 仓库', '4'], ['05', '教程', '5']
+  ].map(([n, t, c]) => `<div class="q4-nav-item"><span class="n">${n}</span><span class="t">${t}</span><span class="c">${c}</span><span class="arr">↗</span></div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-h04', no: 'h04', name: '一页履历', en: 'One-page Site', mood: '白底编辑风 · 左栏名片 · 右侧五段档案 · 高密度',
+    w: 1440, h: 1500, bg: '#fbfaf7',
+    summary: '干净的一页个人履历：左栏是 PatPark 的名片、五段索引、当前在做和坐标；右栏用五条横线分出作品、想法、SKILL、仓库、教程，每条带日期与一句说明，信息密但呼吸够。',
+    layers: [
+      { id: 'h4-bg', name: '背景 · 白纸与分隔线', x: 0, y: 0, w: 1440, h: 1500, locked: true, html: `<div class="lp q4 q4-bg"></div>` },
+      { id: 'h4-left', name: '左栏 · 名片与索引', x: 64, y: 64, w: 350, h: 1360, html: `<div class="lp q4"><div class="q4-left">
+        <div class="q4-mono">PP</div>
+        <div class="q4-name">Pat<br>Park</div>
+        <div class="q4-role">PERSONAL HOME PAGE · 2026</div>
+        <p class="q4-bio">我是 PatPark。自己做东西，也自己写下来。这个页面没有产品介绍，只有五类我正在攒的东西：<b>作品、想法、SKILL、GitHub 仓库和教程</b>。</p>
+        <div class="q4-nav">${navItems}</div>
+        <div class="q4-focus"><div class="lab">NOW · 现在在做</div><p>把每天写的一页公开出来：原始笔记留在 private/，只有提升后的亮点进入 docs/daily/。</p></div>
+        <div class="q4-facts"><b>GitHub</b> @variableway<br><b>更新</b> 2026-12-16 · 本页为排版示意</div>
+      </div></div>` },
+      { id: 'h4-works', name: '01 · 个人作品集合', x: 500, y: 64, w: 876, h: 348, html: `<div class="lp q4">${secHead('01', '作品', 'SELECTED WORKS', '5 件')}${works}</div>` },
+      { id: 'h4-ideas', name: '02 · 个人想法集合', x: 500, y: 432, w: 876, h: 238, html: `<div class="lp q4">${secHead('02', '想法', 'NOTES & RESEARCH', '5 条')}${ideas}</div>` },
+      { id: 'h4-skills', name: '03 · SKILL 集合', x: 500, y: 690, w: 876, h: 216, html: `<div class="lp q4">${secHead('03', 'SKILL', 'AGENT SKILLS', '3 个')}${skills}</div>` },
+      { id: 'h4-repos', name: '04 · GitHub 仓库集合', x: 500, y: 926, w: 876, h: 208, html: `<div class="lp q4">${secHead('04', 'GitHub 仓库', 'REPOSITORIES', '4 个')}${repos}</div>` },
+      { id: 'h4-tutorials', name: '05 · 教程集合', x: 500, y: 1154, w: 876, h: 238, html: `<div class="lp q4">${secHead('05', '教程', 'TUTORIALS', '5 篇')}${tutorials}</div>` },
+      { id: 'h4-foot', name: '底部署名与说明', x: 500, y: 1432, w: 876, h: 32, html: `<div class="lp q4"><div class="q4-foot"><span class="sample">示例</span><span>履历为示意排版；条目取自仓库公开记录，截至 2026-12-16。</span><span class="right">— PatPark</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 05-doors.js ── */
+(function () {
+  const panels = [
+    {
+      id: 'h5-works', cls: 'c-works', no: '01', cn: '作品', en: 'WORKS', title: '作品集', sub: 'FIVE THINGS I BUILT', num: '01',
+      line: '我做出来、还在跑的东西。有网站，也有命令行工具。',
+      items: [
+        ['Innate Daily', '2026-10-26 · 日常写作与 Collections 工作台'],
+        ['Spark CLI', '2026-10-22 · Go 写的开发自动化命令行'],
+        ['随意上海', '2026-05-31 · 上海城市文化探索指南，六个板块'],
+        ['Innate Feeds', '2026-10-31 · GitHub Trending / Starred 浏览器'],
+        ['Innate vYtDL', '2026-11-07 · 封装 yt-dlp 的下载器']
+      ],
+      bottomL: '5 件 · 全都在线', bottomR: '→ 看作品'
+    },
+    {
+      id: 'h5-ideas', cls: 'c-ideas', no: '02', cn: '想法', en: 'IDEAS', title: '想法集', sub: 'NOTES TO MYSELF', num: '02',
+      line: '想了一半的、做完复盘的想法。先写下来，再决定要不要做。',
+      items: [
+        ['Re-think Daily Site：站点结构重构规划', '规划 · 2026-12-15'],
+        ['Idea Inbox 到成品输出的流水线', '调研 · 2026-12-15'],
+        ['从每日计划到可分享产出', '调研 · 2026-12-15'],
+        ['Skills 区域与「先解决自己的问题」', '调研 · 2026-12-15'],
+        ['2026-12-16：测试全绿的一天', '每日 · 2026-12-16']
+      ],
+      bottomL: '5 条 · 公开可读', bottomR: '→ 翻想法'
+    },
+    {
+      id: 'h5-skills', cls: 'c-skills', no: '03', cn: 'SKILL', en: 'SKILLS', title: 'SKILL 集', sub: 'RULES FOR MY AGENT', num: '03',
+      line: '我给 Agent 写下的三条规矩，先解决我自己的重复劳动。',
+      items: [
+        ['daily-collections', '把作品加入 Collections 作品墙'],
+        ['create-repo', '创建 GitHub / Gitee 仓库并首次推送'],
+        ['deploy-daily', '部署到 GitHub Pages 并汇报改动']
+      ],
+      bottomL: '3 个 · 随仓库走', bottomR: '→ 看规矩'
+    },
+    {
+      id: 'h5-repos', cls: 'c-repos', no: '04', cn: '仓库', en: 'REPOS', title: 'GitHub 仓库', sub: 'CODE IN THE OPEN', num: '04',
+      line: '代码没有藏在私有仓库里，能公开的都公开了。',
+      items: [
+        ['variableway/innate-daily', 'React · 公开 · 这个站自己'],
+        ['variableway/spark-cli', 'Go · 公开 · 开发自动化 CLI'],
+        ['variableway/innate-feeds', 'React · 公开 · Trending 浏览器'],
+        ['qdriven/innate-vytdl', 'Go · 公开 · yt-dlp 下载器']
+      ],
+      bottomL: '4 个 · 全部公开', bottomR: '→ 看代码'
+    },
+    {
+      id: 'h5-tutorials', cls: 'c-tutorials', no: '05', cn: '教程', en: 'TUTORIALS', title: '教程集', sub: 'WRITTEN FROM ZERO', num: '05',
+      line: '写给上一个月的自己：默认你什么都不会，从第一步讲起。',
+      items: [
+        ['Golang CLI 入门 · 第一课', '入门课 · 2026-11-07'],
+        ['Node + TypeScript 入门 · 第一课', '入门课 · 2026-11-07'],
+        ['Markdown 写作指南：基本用法与图表', '写作规范 · 2026-11-07'],
+        ['拥有你自己的 Daily · 1/4 · 在哪里写', '系列 1/4 · 2026-11-10'],
+        ['44 门 Excel 交互教程是怎么「长」出来的', '案例 · 2026-11-10']
+      ],
+      bottomL: '5 篇 · 从零讲起', bottomR: '→ 去上课'
+    }
+  ];
+
+  const panelHTML = (p) => `<div class="lp q5"><div class="q5-panel ${p.cls}">
+    <div class="q5-ghost" data-deco>${p.num}</div>
+    <div class="q5-top"><span>${p.no} / 05</span><span class="cn">${p.cn}</span></div>
+    <div class="q5-title">${p.title}</div>
+    <div class="q5-sub">${p.en} · ${p.sub}</div>
+    <p class="q5-line">${p.line}</p>
+    <div class="q5-list">${p.items.map(([t, m]) => { const isMono = /^[a-z0-9-]+$/.test(t) || t.startsWith("variableway/") || t.startsWith("qdriven/"); return `<div class="q5-item"><span class="t${isMono ? " mono" : ""}">${t}</span><span class="m">${m}</span></div>`; }).join('')}</div>
+    <div class="q5-bottom"><b>${p.bottomL}</b><span>${p.bottomR}</span></div>
+  </div></div>`;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h05', no: 'h05', name: '五扇门', en: 'Five Doors', mood: '五色通顶门板 · 大字宋体 · 低密度 · 强力块面',
+    w: 1440, h: 960, bg: '#f4eee1',
+    summary: '把主页切成五扇通顶的门：赭红作品、墨绿想法、芥黄 SKILL、深蓝仓库、紫褐教程，每扇门上有大号数字、第一人称一句和门内条目，抬头是 PatPark 的名牌。',
+    layers: [
+      { id: 'h5-bg', name: '背景 · 米色横幅', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="lp q5" style="background:#f4eee1"></div>` },
+      { id: 'h5-head', name: '顶部名牌', x: 0, y: 0, w: 1440, h: 92, html: `<div class="lp q5"><div class="q5-head">
+        <div class="brand"><b>PatPark</b><span>个人主页 · 五扇门</span></div>
+        <div class="mid">五种我攒下来的东西，<i>推开哪扇算哪扇。</i></div>
+        <div class="date"><span class="sample">示例</span> 更新 2026-12-16 · 示意排版</div>
+      </div></div>` },
+      ...panels.map((p, i) => ({ id: p.id, name: `第 ${p.no} 扇门 · ${p.title}`, x: i * 288, y: 92, w: 288, h: 868, html: panelHTML(p) }))
+    ]
+  });
+})();
+
+/* ── 06-directory.js ── */
+(function () {
+  const floors = [
+    {
+      id: 'h6-tutorials', no: '5F', code: 'FIFTH', title: '教程教室', en: 'TUTORIALS · 5 篇', tag: '从零讲起，写给上个月的自己。', mono: false,
+      items: [
+        ['Golang CLI 入门 · 第一课', '2026-11-07'], ['Node + TypeScript 入门 · 第一课', '2026-11-07'], ['Markdown 写作指南：基本用法与图表', '2026-11-07'], ['拥有你自己的 Daily · 1/4 · 在哪里写', '2026-11-10'], ['44 门 Excel 交互教程是怎么「长」出来的', '2026-11-10']
+      ]
+    },
+    {
+      id: 'h6-repos', no: '4F', code: 'FOURTH', title: '仓库档案室', en: 'REPOSITORIES · 4 个', tag: '能公开的代码都放在 GitHub 上。', mono: true,
+      items: [
+        ['variableway/innate-daily', 'React · 公开'], ['variableway/spark-cli', 'Go · 公开'], ['variableway/innate-feeds', 'React · 公开'], ['qdriven/innate-vytdl', 'Go · 公开']
+      ]
+    },
+    {
+      id: 'h6-skills', no: '3F', code: 'THIRD', title: 'SKILL 工具间', en: 'SKILLS · 3 个', tag: '给 Agent 的三条小规矩。', mono: true,
+      items: [
+        ['daily-collections', '把作品加入作品墙'], ['create-repo', '建仓库并首次推送'], ['deploy-daily', '部署到 GitHub Pages']
+      ]
+    },
+    {
+      id: 'h6-ideas', no: '2F', code: 'SECOND', title: '想法阅览室', en: 'IDEAS · 5 条', tag: '没想完的、复盘完的，都先放这里。', mono: false,
+      items: [
+        ['Re-think Daily Site：站点结构重构规划', '2026-12-15'], ['Idea Inbox 到成品输出的流水线', '2026-12-15'], ['从每日计划到可分享产出', '2026-12-15'], ['Skills 区域与「先解决自己的问题」', '2026-12-15'], ['2026-12-16：测试全绿的一天', '2026-12-16']
+      ]
+    },
+    {
+      id: 'h6-works', no: '1F', code: 'FIRST', title: '作品陈列室', en: 'WORKS · 5 件', tag: '做出来、还在跑的东西。', mono: false,
+      items: [
+        ['Innate Daily', '2026-10-26'], ['Spark CLI', '2026-10-22'], ['随意上海', '2026-05-31'], ['Innate Feeds', '2026-10-31'], ['Innate vYtDL', '2026-11-07']
+      ]
+    }
+  ];
+
+  const floorHTML = (f) => `<div class="lp q6"><div class="q6-floor">
+    <div class="q6-badge"><b>${f.no}</b><span>${f.code}</span></div>
+    <div class="q6-meta"><h2>${f.title}</h2><div class="en">${f.en}</div><div class="tag">${f.tag}</div></div>
+    <div class="q6-items">${f.items.map(([t, m]) => `<div class="q6-item${f.mono ? ' mono' : ''}"><span class="dot"></span><span class="t">${t}</span><span class="m">${m}</span></div>`).join('')}</div>
+  </div></div>`;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h06', no: 'h06', name: '五层楼', en: 'Directory', mood: '墨绿大堂 · 黄铜楼层牌 · 米色导览板 · 复古招牌',
+    w: 1440, h: 1020, bg: '#1c3530',
+    summary: '把主页做成大堂里的楼层导览牌：左边墨绿铜牌写着 PatPark 的五层楼与第一人称说明，右边五块楼层板从 5F 教程排到 1F 作品，每层一个房间名、一句用途和一列条目。',
+    layers: [
+      { id: 'h6-bg', name: '背景 · 大堂墨绿', x: 0, y: 0, w: 1440, h: 1020, locked: true, html: `<div class="lp q6 q6-bg"></div>` },
+      { id: 'h6-board', name: '导览板底框', x: 90, y: 64, w: 1260, h: 892, locked: true, html: `<div class="lp q6 q6-board"></div>` },
+      { id: 'h6-plaque', name: '左侧铜牌 · 楼名与自述', x: 122, y: 94, w: 330, h: 830, html: `<div class="lp q6"><div class="q6-plaque">
+        <div class="kicker">PATPARK RESIDENCE · EST. 2026</div>
+        <h1>PatPark<span>的 五 层 楼</span></h1>
+        <div class="sub">PERSONAL HOME PAGE · FLOOR INDEX</div>
+        <div class="rule"></div>
+        <p>我是 PatPark，住在这栋楼里。五层，每层只放一种东西。电梯坏了——往下走就是，一层一层看。</p>
+        <div class="stats">
+          <div class="stat"><b>5 层</b><span>FLOORS</span></div>
+          <div class="stat"><b>22 件</b><span>ITEMS</span></div>
+          <div class="stat"><b>1 人</b><span>RESIDENT</span></div>
+          <div class="stat"><b>2026</b><span>UPDATED</span></div>
+        </div>
+        <div class="sign"><span>— PatPark</span><em>2026-12-16</em></div>
+      </div></div>` },
+      ...floors.map((f, i) => ({ id: f.id, name: `${f.no} · ${f.title}`, x: 486, y: 94 + i * 166, w: 832, h: 166, html: floorHTML(f) })),
+      { id: 'h6-foot', name: '底部说明', x: 90, y: 972, w: 1260, h: 28, html: `<div class="lp q6"><div class="q6-foot"><span class="sample">示例</span><span>楼层索引为示意排版；条目取自 innate-daily 仓库公开记录，截至 2026-12-16。</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 07-bento.js ── */
+(function () {
+  const icons = {
+    works: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>',
+    ideas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2.2h5c.1-1 .5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
+    skills: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 14H11l-1 7.5L18.5 10H12l1-7.5z"/></svg>',
+    repos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 3.2-4 3.6-8 4.2"/></svg>',
+    tutorials: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5v-16zM19.5 19H7"/></svg>'
+  };
+
+  const th = (icon, no, title, en, count) => `<div class="q7-th"><span class="ic">${icons[icon]}</span><h2>${title}</h2><span class="en">${en}</span><span class="ct">${count}</span></div>`;
+
+  const worksList = [
+    ['Innate Daily', '日常写作与 Collections 工作台 · Vite + React + TanStack Router', '2026-10-26', '这个站自己'],
+    ['Spark CLI', '日常开发自动化与 AI Skill 后端的 Go 命令行', '2026-10-22', 'Go · CLI'],
+    ['随意上海', '上海城市文化探索指南，六个板块看展览、演出、街道', '2026-05-31', '城市文化'],
+    ['Innate Feeds', 'GitHub Trending / Starred 浏览器，附社区 issues 摘要', '2026-10-31', 'React'],
+    ['Innate vYtDL', '封装 yt-dlp 的 Go CLI / TUI，支持 1800+ 站点下载', '2026-11-07', 'Go · 下载']
+  ];
+  const worksHTML = worksList.map((w, i) => `<div class="q7-work${i === worksList.length - 1 ? ' last' : ''}"><div class="wt">${w[0]}</div><div class="wd">${w[1]}</div><div class="wf"><span>${w[2]}</span><b>${w[3]}</b></div></div>`).join('');
+
+  const ideasHTML = [
+    ['2026-12-15', 'Re-think Daily Site：站点结构重构规划'],
+    ['2026-12-15', 'Idea Inbox 到成品输出的流水线参考'],
+    ['2026-12-15', '从每日计划到可分享产出'],
+    ['2026-12-15', 'Skills 区域与「先解决自己的问题」'],
+    ['2026-12-16', '2026-12-16：测试全绿的一天']
+  ].map(([d, t]) => `<div class="q7-irow"><span class="d">${d}</span><span class="t">${t}</span></div>`).join('');
+
+  const skillsHTML = [
+    ['daily-collections', '把作品加入 Collections 作品墙'],
+    ['create-repo', '建 GitHub / Gitee 仓库并首次推送'],
+    ['deploy-daily', '部署到 GitHub Pages 并汇报']
+  ].map(([n, d]) => `<div class="q7-srow"><span class="n">${n}</span><span class="d">${d}</span></div>`).join('');
+
+  const reposHTML = [
+    ['variableway/innate-daily', 'React · 公开 · 这个站自己'],
+    ['variableway/spark-cli', 'Go · 公开 · 开发自动化 CLI'],
+    ['variableway/innate-feeds', 'React · 公开 · Trending 浏览器'],
+    ['qdriven/innate-vytdl', 'Go · 公开 · yt-dlp 下载器']
+  ].map(([n, d]) => `<div class="q7-rrow"><span class="n">${n}</span><span class="d">${d}</span></div>`).join('');
+
+  const tutorialsHTML = [
+    ['入门', 'Golang CLI 入门 · 第一课', '以 spark 为贯穿案例 · 2026-11-07'],
+    ['入门', 'Node + TypeScript 入门 · 第一课', 'docmd init 五分钟建站 · 2026-11-07'],
+    ['规范', 'Markdown 写作指南：基本用法与图表', 'frontmatter 与 mermaid · 2026-11-07'],
+    ['系列', '拥有你自己的 Daily · 1/4 · 在哪里写', 'fork 下来就是你的站 · 2026-11-10'],
+    ['案例', '44 门 Excel 交互教程是怎么「长」出来的', '契约驱动流水线 · 2026-11-10']
+  ].map(([k, n, d]) => `<div class="q7-trow"><span class="k">${k}</span><span class="body"><span class="n">${n}</span><span class="d">${d}</span></span></div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-h07', no: 'h07', name: '五块拼图', en: 'Bento Home', mood: '马卡龙渐变 · 圆角 Bento 网格 · 现代个人站 · 中高密度',
+    w: 1440, h: 980, bg: '#f4f0e8',
+    summary: '像 bento.me 那样的现代个人主页：深色自我介绍块旁边是蜜桃色作品大块，下面排着奶黄想法、薄荷 SKILL、淡紫仓库和天蓝教程，圆角色块、轻阴影、彩色图标，信息多但轻松。',
+    layers: [
+      { id: 'h7-bg', name: '背景 · 柔和渐变', x: 0, y: 0, w: 1440, h: 980, locked: true, html: `<div class="lp q7 q7-bg"></div>` },
+      { id: 'h7-intro', name: '自我介绍块', x: 64, y: 64, w: 560, h: 232, html: `<div class="lp q7"><div class="q7-tile q7-intro">
+        <div class="top"><span>PATPARK · 个人主页</span><span class="live"><i></i>今天在写 2026-12-16</span></div>
+        <h1>PatPark</h1>
+        <p>我做东西，也把事情写下来。这里是我自己的主页，<b>五块内容</b>，按你此刻想看什么挑一块。</p>
+      </div></div>` },
+      { id: 'h7-works', name: '01 · 个人作品集合', x: 644, y: 64, w: 732, h: 500, html: `<div class="lp q7"><div class="q7-tile q7-works">${th('works', '01', '作品', 'WORKS', '5 件')}<div class="q7-tag">做出来、还在跑的东西。有网站，也有命令行工具。</div><div class="q7-grid">${worksHTML}</div></div></div>` },
+      { id: 'h7-ideas', name: '02 · 个人想法集合', x: 64, y: 316, w: 560, h: 248, html: `<div class="lp q7"><div class="q7-tile q7-ideas">${th('ideas', '02', '想法', 'IDEAS', '5 条')}<div class="list">${ideasHTML}</div></div></div>` },
+      { id: 'h7-skills', name: '03 · SKILL 集合', x: 64, y: 584, w: 304, h: 330, html: `<div class="lp q7"><div class="q7-tile q7-skills">${th('skills', '03', 'SKILL', 'AGENT SKILLS', '3 个')}<div class="list">${skillsHTML}</div></div></div>` },
+      { id: 'h7-repos', name: '04 · GitHub 仓库集合', x: 384, y: 584, w: 452, h: 330, html: `<div class="lp q7"><div class="q7-tile q7-repos">${th('repos', '04', 'GitHub 仓库', 'REPOS', '4 个')}<div class="list">${reposHTML}</div><div class="foot-note">没有星标数字，只有公开的代码</div></div></div>` },
+      { id: 'h7-tutorials', name: '05 · 教程集合', x: 852, y: 584, w: 524, h: 330, html: `<div class="lp q7"><div class="q7-tile q7-tutorials">${th('tutorials', '05', '教程', 'TUTORIALS', '5 篇')}<div class="list">${tutorialsHTML}</div></div></div>` },
+      { id: 'h7-foot', name: '底部署名与说明', x: 64, y: 932, w: 1312, h: 26, html: `<div class="lp q7"><div class="q7-foot"><span class="left"><span class="sample">示例</span><span>拼图板为示意排版；条目取自 innate-daily 仓库公开记录，截至 2026-12-16。</span></span><span class="right">— PatPark</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 08-constellation.js ── */
+(function () {
+  const cluster = (id, cls, sym, no, title, tag, items, mono) => {
+    const list = items.map(([t, m]) => `<div class="q8-item${mono ? ' mono' : ''}"><span class="bul"></span><span class="t">${t}</span><span class="m">${m}</span></div>`).join('');
+    return `<div class="lp q8"><div class="q8-cl ${cls}">
+      <div class="q8-ch"><span class="sym">${sym}</span><h2>${title}</h2><span class="no">${no}</span></div>
+      <p class="q8-tag">${tag}</p>
+      <div class="q8-list">${list}</div>
+    </div></div>`;
+  };
+
+  const works = cluster('h8-works', 'q8-c-works', '✦', '01 · 5 颗', '作品星座', '做出来、还在跑的东西。', [
+    ['Innate Daily', '2026-10-26'], ['Spark CLI', '2026-10-22'], ['随意上海', '2026-05-31'], ['Innate Feeds', '2026-10-31'], ['Innate vYtDL', '2026-11-07']
+  ], false);
+  const ideas = cluster('h8-ideas', 'q8-c-ideas', '✧', '02 · 5 颗', '想法星座', '没想完的、复盘完的，都先写下来。', [
+    ['Re-think Daily Site：站点结构重构规划', '12-15'], ['Idea Inbox 到成品输出的流水线', '12-15'], ['从每日计划到可分享产出', '12-15'], ['Skills 区域与「先解决自己的问题」', '12-15'], ['2026-12-16：测试全绿的一天', '12-16']
+  ], false);
+  const skills = cluster('h8-skills', 'q8-c-skills', '✶', '03 · 3 颗', 'SKILL 星座', '写给 Agent 的三条小规矩。', [
+    ['daily-collections', '作品墙'], ['create-repo', '建仓库'], ['deploy-daily', '部署']
+  ], true);
+  const repos = cluster('h8-repos', 'q8-c-repos', '✷', '04 · 4 颗', 'GitHub 仓库星座', '能公开的代码都放在 GitHub 上。', [
+    ['variableway/innate-daily', 'React'], ['variableway/spark-cli', 'Go'], ['variableway/innate-feeds', 'React'], ['qdriven/innate-vytdl', 'Go']
+  ], true);
+
+  const tutItems = [
+    ['Golang CLI 入门 · 第一课', '面向零基础，以 spark 项目当例子，讲清一个 Go 命令行工具怎么炼成。', '2026-11-07'],
+    ['Node + TypeScript 入门 · 第一课', '先用 docmd init 五分钟建一个文档站，再回到 innate-daily 看真实项目。', '2026-11-07'],
+    ['Markdown 写作指南：基本用法与图表', '文件放哪、frontmatter 怎么写、GFM 语法与 mermaid 图表。', '2026-11-07'],
+    ['拥有你自己的 Daily · 1/4 · 在哪里写', 'fork 下来就是你自己的站：网页写、本地写，或者让 Agent 替你写。', '2026-11-10'],
+    ['44 门 Excel 交互教程是怎么「长」出来的', '一份课程契约，同时长出可练习的交互动画课和带配音的讲解视频。', '2026-11-10']
+  ].map(([t, d, m]) => `<div class="q8-item desc"><span class="bul"></span><div class="body"><span class="t">${t}</span><span class="d">${d}</span><span class="m">${m}</span></div></div>`).join('');
+  const tutorials = `<div class="lp q8"><div class="q8-cl q8-center q8-c-tutorials">
+    <div class="q8-ch"><span class="sym">✵</span><h2>教程星座</h2><span class="no">05 · 5 颗</span></div>
+    <p class="q8-tag">写给上一个月的自己：默认你什么都不会，从第一步讲起。</p>
+    <div class="q8-list">${tutItems}</div>
+    <div class="q8-quote">“把踩过的坑，留给下一个从这里出发的人。”<b>— PatPark</b></div>
+  </div></div>`;
+
+  const sky = `<svg class="q8-sky" viewBox="0 0 1440 1000" preserveAspectRatio="none">
+    <polyline class="ln" points="40,120 108,84 168,138 132,196 70,178"/>
+    <polyline class="ln" points="1280,96 1348,64 1404,118 1362,178"/>
+    <polyline class="ln" points="560,952 632,918 688,940 760,906 836,946"/>
+    <polyline class="ln" points="70,610 118,560 160,598"/>
+    <polyline class="ln" points="1290,520 1348,548 1396,506"/>
+    <g class="st"><circle cx="40" cy="120" r="2.2"/><circle cx="108" cy="84" r="1.8"/><circle cx="168" cy="138" r="2.4"/><circle cx="132" cy="196" r="1.6"/><circle cx="70" cy="178" r="1.8"/><circle cx="1280" cy="96" r="2"/><circle cx="1348" cy="64" r="1.7"/><circle cx="1404" cy="118" r="2.2"/><circle cx="1362" cy="178" r="1.5"/><circle cx="560" cy="952" r="1.8"/><circle cx="632" cy="918" r="2.3"/><circle cx="688" cy="940" r="1.6"/><circle cx="760" cy="906" r="2"/><circle cx="836" cy="946" r="1.7"/><circle cx="70" cy="610" r="1.6"/><circle cx="118" cy="560" r="1.9"/><circle cx="160" cy="598" r="1.5"/><circle cx="1290" cy="520" r="1.8"/><circle cx="1348" cy="548" r="1.6"/><circle cx="1396" cy="506" r="2"/></g>
+    <circle class="glow" cx="190" cy="250" r="2.6"/><circle class="glow" cx="1266" cy="300" r="2.4"/><circle class="glow" cx="720" cy="196" r="2.8"/>
+  </svg>`;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h08', no: 'h08', name: '五个星座', en: 'Little Universe', mood: '午夜深蓝 · 星图星座 · 发光节点 · 诗意低密度',
+    w: 1440, h: 1000, bg: '#070c1e',
+    summary: '把主页画成一张小星图：深蓝夜空里，顶部是「我的五个星座」和第一人称自述，作品、想法、SKILL、仓库四片星座分列四角，教程星座居中展开成主星，每个条目是一颗发光的星。',
+    layers: [
+      { id: 'h8-bg', name: '背景 · 夜空与星图', x: 0, y: 0, w: 1440, h: 1000, locked: true, html: `<div class="lp q8 q8-bg">${sky}</div>` },
+      { id: 'h8-head', name: '标题与自述', x: 400, y: 40, w: 640, h: 150, html: `<div class="lp q8"><div class="q8-head">
+        <div class="eyebrow">PATPARK'S LITTLE UNIVERSE · 2026</div>
+        <h1>我的五个星座</h1>
+        <p>我是 PatPark。做过的事、没想完的念头、写给 Agent 的规矩、放在 GitHub 的代码、从零写起的教程——<b>连成五片星座</b>。</p>
+      </div></div>` },
+      { id: 'h8-works', name: '01 · 作品星座', x: 64, y: 228, w: 384, h: 330, html: works },
+      { id: 'h8-ideas', name: '02 · 想法星座', x: 992, y: 228, w: 384, h: 350, html: ideas },
+      { id: 'h8-tutorials', name: '05 · 教程星座（主星）', x: 480, y: 228, w: 480, h: 698, html: tutorials },
+      { id: 'h8-skills', name: '03 · SKILL 星座', x: 64, y: 596, w: 384, h: 330, html: skills },
+      { id: 'h8-repos', name: '04 · GitHub 仓库星座', x: 992, y: 618, w: 384, h: 308, html: repos },
+      { id: 'h8-foot', name: '底部说明', x: 320, y: 956, w: 800, h: 26, html: `<div class="lp q8"><div class="q8-foot"><span class="sample">示例</span><span>星图为示意排版，连线只是画着好看；条目取自仓库公开记录，截至 2026-12-16。</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 09-newspaper.js ── */
+(function () {
+  const cols = [
+    {
+      id: 'h9-works', code: 'A1', title: '作品', en: 'WORKS · 5 件', tag: '我亲手做出来、现在还开着的东西。', mono: false,
+      items: [
+        ['Innate Daily', '日常写作与 Collections 工作台 · 2026-10-26'],
+        ['Spark CLI', 'Go 写的开发自动化命令行 · 2026-10-22'],
+        ['随意上海', '上海城市文化探索指南，六个板块 · 2026-05-31'],
+        ['Innate Feeds', 'GitHub Trending / Starred 浏览器 · 2026-10-31'],
+        ['Innate vYtDL', '封装 yt-dlp 的 CLI / TUI · 2026-11-07']
+      ]
+    },
+    {
+      id: 'h9-ideas', code: 'A2', title: '想法', en: 'IDEAS · 5 条', tag: '想通的和没想通的，都写在版面上。', mono: false,
+      items: [
+        ['站点结构重构规划', 'Re-think Daily Site · 2026-12-15'],
+        ['Idea Inbox 到成品输出的流水线', '产品调研 · 2026-12-15'],
+        ['从每日计划到可分享产出', '产品调研 · 2026-12-15'],
+        ['Skills 区域与「先解决自己的问题」', '调研 · 2026-12-15'],
+        ['测试全绿的一天', '每日记录 · 2026-12-16']
+      ]
+    },
+    {
+      id: 'h9-skills', code: 'A3', title: 'SKILL', en: 'SKILLS · 3 个', tag: '写进仓库、给 Agent 照着做的规矩。', mono: true,
+      items: [
+        ['daily-collections', '把作品加入 Collections 作品墙'],
+        ['create-repo', '创建 GitHub / Gitee 仓库并首次推送'],
+        ['deploy-daily', '部署到 GitHub Pages 并汇报']
+      ]
+    },
+    {
+      id: 'h9-repos', code: 'A4', title: 'GitHub 仓库', en: 'REPOS · 4 个', tag: '没有星标数字，只有公开的代码。', mono: true,
+      items: [
+        ['variableway/innate-daily', 'React · 公开 · 这个站自己'],
+        ['variableway/spark-cli', 'Go · 公开 · 开发自动化 CLI'],
+        ['variableway/innate-feeds', 'React · 公开 · Trending 浏览器'],
+        ['qdriven/innate-vytdl', 'Go · 公开 · yt-dlp 下载器']
+      ]
+    },
+    {
+      id: 'h9-tutorials', code: 'A5', title: '教程', en: 'TUTORIALS · 5 篇', tag: '从零写起，不默认你已经会了。', mono: false,
+      items: [
+        ['Golang CLI 入门 · 第一课', '以 spark 为案例 · 2026-11-07'],
+        ['Node + TypeScript 入门 · 第一课', 'docmd init 建站 · 2026-11-07'],
+        ['Markdown 写作指南', 'frontmatter 与图表 · 2026-11-07'],
+        ['拥有你自己的 Daily · 1/4', '在哪里写 · 2026-11-10'],
+        ['44 门 Excel 交互教程', '契约驱动流水线 · 2026-11-10']
+      ]
+    }
+  ];
+
+  const colHTML = (c) => `<div class="lp q9"><div class="q9-col">
+    <div class="col-top"><span>${c.code} 版</span><span class="cnt">${c.en.split('·')[1]}</span></div>
+    <h3>${c.title}</h3>
+    <div class="col-en">${c.en.split('·')[0].trim()}</div>
+    <p class="col-tag">${c.tag}</p>
+    <div class="items">${c.items.map(([t, m]) => `<div class="q9-entry${c.mono ? ' mono' : ''}"><div class="et">${t}</div><span class="em">${m}</span></div>`).join('')}</div>
+  </div></div>`;
+
+  const colX = (i) => 65 + i * 266;
+
+  window.LP_FRAMES.push({
+    id: 'lp-h09', no: 'h09', name: '头版小报', en: 'The PatPark Times', mood: '报纸头版 · 多栏密排 · 衬线大标题 · 黑红双色',
+    w: 1440, h: 1180, bg: '#ece4d2',
+    summary: '一张叫做《每日 PatPark 报》的个人小报头版：报头下是头版头条——评审三份调研后重排站点，右边是「今日一句话」社论框；下半版并排五个版面 A1–A5，正好是作品、想法、SKILL、仓库与教程。',
+    layers: [
+      { id: 'h9-bg', name: '背景 · 新闻纸', x: 0, y: 0, w: 1440, h: 1180, locked: true, html: `<div class="lp q9 q9-bg"></div>` },
+      { id: 'h9-mast', name: '报头', x: 64, y: 38, w: 1312, h: 178, html: `<div class="lp q9"><div class="q9-mast">
+        <div class="q9-top"><span>第 001 期 · 个人号</span><span>个人主页 · 不定期更新 · 但尽量每天</span><span>2026-12-16 · 星期三</span></div>
+        <div class="q9-title-row">
+          <div class="flank">THE PATPARK TIMES<br>EST. 2026 · VOL. 001</div>
+          <h1>每日 PatPark 报</h1>
+          <div class="flank r">编辑 / 排版：PatPark<br>免费取阅 · 不登广告</div>
+        </div>
+        <div class="q9-dateline"><span><b>本期五版</b>：作品 · 想法 · SKILL · GitHub 仓库 · 教程</span><span class="mid">先解决自己的问题，再把它写出来。</span><span>今日天气：室内晴</span></div>
+      </div></div>` },
+      { id: 'h9-lead', name: '头版头条 · 重构规划', x: 64, y: 238, w: 878, h: 332, html: `<div class="lp q9"><div class="q9-story">
+        <div class="kicker">头版头条 · TOP STORY</div>
+        <h2>评审完三份调研，我决定先重排自己的站点</h2>
+        <div class="deck">Re-think Daily Site：把想法和每日记录并成同一条管线，页面上只留五个出口。</div>
+        <div class="body">
+          <p>12 月 15 日，我把 issue #17 的三份调研和一份重构规划一起评审完。结论不复杂：站点之前是按内容类型摆的画廊，接下来要按「我怎么用」来排——先有想法，再变成行动，最后成为作品。</p>
+          <p>同一天，我把每日笔记的边界定了下来：原始记录留在 private/，不进仓库也不进构建；只有亲手提升的亮点，才进入 docs/daily/ 公开的那一页。</p>
+          <p>12 月 16 日，我顺手把 P0 的阻塞修掉：pnpm test 从 76 passed / 2 failed 变成 85 passed 全绿。进度不算快，但每一步都算数。</p>
+        </div>
+        <div class="byline"><span>文 / PatPark · 发自想法集</span><span>2026-12-15 · 想法版</span></div>
+      </div></div>` },
+      { id: 'h9-box', name: '右栏 · 今日一句话', x: 972, y: 238, w: 404, h: 332, html: `<div class="lp q9"><div class="q9-box">
+        <div class="bh"><b>今日一句话</b><span>IN ONE LINE</span></div>
+        <p class="quote">这个站不卖东西。它是我自己的主页：做过的东西、没想完的念头、写给 Agent 的 Skill、开在 GitHub 的仓库，还有从零讲起的教程。</p>
+        <div class="sign">— PatPark</div>
+        <div class="stats"><div class="stat"><b>5</b><span>件作品</span></div><div class="stat"><b>3</b><span>个 SKILL</span></div><div class="stat"><b>4</b><span>个仓库</span></div><div class="stat"><b>5</b><span>篇教程</span></div></div>
+      </div></div>` },
+      { id: 'h9-sechead', name: '五版栏头', x: 64, y: 594, w: 1312, h: 42, html: `<div class="lp q9"><div class="q9-sections-head"><h2>五个版面</h2><span class="en">FIVE SECTIONS · A1 — A5</span><span class="r">以下按我平时翻开的顺序排，不分主次</span></div></div>` },
+      ...cols.map((c, i) => ({ id: c.id, name: `${c.code} 版 · ${c.title}`, x: colX(i), y: 652, w: 246, h: 456, html: colHTML(c) })),
+      { id: 'h9-foot', name: '报尾与说明', x: 64, y: 1126, w: 1312, h: 30, html: `<div class="lp q9"><div class="q9-foot"><span class="l"><span class="sample">示例</span><span>小报版式为示意排版；新闻、条目与数字取自仓库公开记录，截至 2026-12-16。</span></span><span class="r">— PatPark，本期完</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 10-blueprint.js ── */
+(function () {
+  const roomHead = (code, dim, title, en, tag) => `<div class="q10-rh"><span>ROOM ${code}</span><span class="dim">${dim}</span></div><h2>${title}<em>${en}</em></h2><p class="tag">${tag}</p>`;
+
+  const worksRows = [
+    ['A-01', 'Innate Daily', '日常写作与 Collections 工作台 · 2026-10-26'],
+    ['A-02', 'Spark CLI', '日常开发自动化与 AI Skill 后端 · 2026-10-22'],
+    ['A-03', '随意上海', '上海城市文化探索指南，六个板块 · 2026-05-31'],
+    ['A-04', 'Innate Feeds', 'GitHub Trending / Starred 浏览器 · 2026-10-31'],
+    ['A-05', 'Innate vYtDL', '封装 yt-dlp 的 CLI / TUI · 2026-11-07']
+  ].map(([ix, t, d]) => `<div class="q10-row"><span class="ix">${ix}</span><div class="body"><span class="t">${t}</span><span class="d">${d}</span></div></div>`).join('');
+
+  const ideasRows = [
+    ['B-01', 'Re-think Daily Site：站点结构重构规划'],
+    ['B-02', 'Idea Inbox 到成品输出的流水线参考'],
+    ['B-03', '从每日计划到可分享产出'],
+    ['B-04', 'Skills 区域与「先解决自己的问题」'],
+    ['B-05', '2026-12-16：测试全绿的一天']
+  ].map(([ix, t]) => `<div class="q10-row"><span class="ix">${ix}</span><div class="body"><span class="t">${t}</span></div></div>`).join('');
+
+  const skillsRows = [
+    ['C-01', 'daily-collections', '把作品加入作品墙'],
+    ['C-02', 'create-repo', '建仓库并首次推送'],
+    ['C-03', 'deploy-daily', '部署到 GitHub Pages']
+  ].map(([ix, t, d]) => `<div class="q10-row mono"><span class="ix">${ix}</span><div class="body"><span class="t">${t}</span><span class="d">${d}</span></div></div>`).join('');
+
+  const reposRows = [
+    ['D-01', 'variableway/innate-daily', 'React · 公开 · 这个站自己'],
+    ['D-02', 'variableway/spark-cli', 'Go · 公开 · 开发自动化 CLI'],
+    ['D-03', 'variableway/innate-feeds', 'React · 公开 · Trending 浏览器'],
+    ['D-04', 'qdriven/innate-vytdl', 'Go · 公开 · yt-dlp 下载器']
+  ].map(([ix, t, d]) => `<div class="q10-row mono"><span class="ix">${ix}</span><div class="body"><span class="t">${t}</span><span class="d">${d}</span></div></div>`).join('');
+
+  const tutorialsRows = [
+    ['E-01', 'Golang CLI 入门 · 第一课', '以 spark 为案例 · 2026-11-07'],
+    ['E-02', 'Node + TypeScript 入门 · 第一课', 'docmd init 建站 · 2026-11-07'],
+    ['E-03', 'Markdown 写作指南：基本用法与图表', 'frontmatter 与 mermaid · 2026-11-07'],
+    ['E-04', '拥有你自己的 Daily · 1/4 · 在哪里写', 'fork 下来就是你的站 · 2026-11-10'],
+    ['E-05', '44 门 Excel 交互教程是怎么「长」出来的', '契约驱动流水线 · 2026-11-10']
+  ].map(([ix, t, d]) => `<div class="q10-row"><span class="ix">${ix}</span><div class="body"><span class="t">${t}</span><span class="d">${d}</span></div></div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-h10', no: 'h10', name: '五间房', en: 'Floor Plan', mood: '钴蓝蓝晒图 · 建筑平面图 · 五间房 · 技术标注',
+    w: 1440, h: 1080, bg: '#0e3a70',
+    summary: '把主页画成一张建筑蓝图：标题栏写着 PatPark 的住宅信息，平面图里五间房分别是 A 作品室、B 想法室、C SKILL 工具房、D 仓库储藏室、E 教程教室，每间房标了编号、尺寸和房内条目，右边是图纸标题栏与房间索引。',
+    layers: [
+      { id: 'h10-bg', name: '背景 · 蓝图网格', x: 0, y: 0, w: 1440, h: 1080, locked: true, html: `<div class="lp q10 q10-bg"></div>` },
+      { id: 'h10-head', name: '图纸抬头与自述', x: 92, y: 44, w: 1010, h: 114, html: `<div class="lp q10"><div class="q10-head">
+        <div class="top"><span>DRAWING NO. H-10 · PERSONAL RESIDENCE</span><span>SCALE 1:1 · REV. 2026-12-16</span></div>
+        <h1>PATPARK <span>/ 五间房平面图</span></h1>
+        <p>这是我自己住、自己改的平面图。<b>五间房，五类东西，门都不锁</b>——从哪间进都行。</p>
+      </div></div>` },
+      { id: 'h10-works', name: 'A 室 · 个人作品集合', x: 92, y: 176, w: 520, h: 448, html: `<div class="lp q10"><div class="q10-room q10-works">${roomHead('A', '520 × 448', '作品室', 'WORKS · 5', '我亲手做出来、现在还开着的东西。')}${worksRows}<div class="q10-rnote">↑ 这间朝南，下午最亮。五件都还在线。</div></div></div>` },
+      { id: 'h10-ideas', name: 'B 室 · 个人想法集合', x: 612, y: 176, w: 490, h: 284, html: `<div class="lp q10"><div class="q10-room q10-ideas">${roomHead('B', '490 × 284', '想法室', 'IDEAS · 5', '想通的和没想通的，都先铺在这儿。')}${ideasRows}</div></div>` },
+      { id: 'h10-skills', name: 'C 室 · SKILL 集合', x: 612, y: 460, w: 490, h: 210, html: `<div class="lp q10"><div class="q10-room q10-skills">${roomHead('C', '490 × 210', '工具房', 'SKILLS · 3', '给 Agent 的三条规矩，顺手也留给你。')}${skillsRows}</div></div>` },
+      { id: 'h10-repos', name: 'D 室 · GitHub 仓库集合', x: 92, y: 624, w: 520, h: 372, html: `<div class="lp q10"><div class="q10-room q10-repos">${roomHead('D', '520 × 372', '仓库储藏室', 'GITHUB REPOS · 4', '代码没有上锁，能公开的都放在 GitHub 上。')}${reposRows}<div class="q10-rnote">没有星标数字，只有公开的代码。</div></div></div>` },
+      { id: 'h10-tutorials', name: 'E 室 · 教程集合', x: 612, y: 670, w: 490, h: 326, html: `<div class="lp q10"><div class="q10-room q10-tutorials">${roomHead('E', '490 × 326', '教室', 'TUTORIALS · 5', '从零讲起，写给上一个月的自己。')}${tutorialsRows}</div></div>` },
+      { id: 'h10-titleblock', name: '图纸标题栏与房间索引', x: 1122, y: 176, w: 230, h: 820, html: `<div class="lp q10"><div class="q10-tb">
+        <div class="tbh">TITLE BLOCK<b>个人主页 · 五间房</b></div>
+        <div class="cell"><label>PROJECT / 项目</label><b>PatPark 的个人主页</b></div>
+        <div class="grid2">
+          <div class="cell"><label>DWG NO.</label><b>H-10</b></div>
+          <div class="cell"><label>SHEET</label><b>1 OF 1</b></div>
+          <div class="cell"><label>DATE</label><b>2026-12-16</b></div>
+          <div class="cell"><label>SCALE</label><b>1 : 1</b></div>
+          <div class="cell"><label>DRAWN</label><b>PatPark</b></div>
+          <div class="cell"><label>CHECKED</label><b>我自己</b></div>
+        </div>
+        <div class="legend">
+          <div class="lt">ROOM INDEX / 房间索引</div>
+          <div class="lrow"><span class="cd">A</span><span>作品室</span><span class="ct">5 件</span></div>
+          <div class="lrow"><span class="cd">B</span><span>想法室</span><span class="ct">5 条</span></div>
+          <div class="lrow"><span class="cd">C</span><span>工具房</span><span class="ct">3 个</span></div>
+          <div class="lrow"><span class="cd">D</span><span>储藏室</span><span class="ct">4 个</span></div>
+          <div class="lrow"><span class="cd">E</span><span>教室</span><span class="ct">5 篇</span></div>
+          <div class="lsum">五间房加起来 1010 × 820；<br>最里面那间 private/ 不上锁，也不对外开放。</div>
+        </div>
+        <div class="quote">“五间房，五类东西。门都不锁。”<b>— PATPARK · 2026</b></div>
+        <div class="stamp"><span>0</span><span class="scalebar"><i></i><i></i><i></i><i></i></span><b>N ↑</b></div>
+      </div></div>` },
+      { id: 'h10-foot', name: '底部说明与署名', x: 92, y: 1018, w: 1260, h: 30, html: `<div class="lp q10"><div class="q10-foot"><span class="l"><span class="sample">示例</span><span>图纸为示意排版，房间编号与尺寸仅作版式；条目取自 innate-daily 仓库公开记录，截至 2026-12-16。</span></span><span class="r">— PatPark</span></div></div>` }
+    ]
+  });
+})();
+
+</script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const clean = params.get('clean') === '1';
+  const singleFrame = params.get('frame');
+  const STORE_KEY = 'daily-home-canvas-v1';
+  const GAP_X = 110;
+  const GAP_Y = 120;
+  const PAD_X = 90;
+  const PAD_TOP = 110;
+  const copyFrames = (src) => src.map((f) => ({ ...f, layers: f.layers.map((l) => ({ ...l })) }));
+  let data = copyFrames(window.LP_FRAMES || []);
+  let saved = null;
+  if (!clean) {
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { saved = null; }
+    if (saved && Array.isArray(saved.frames) && saved.frames.length === data.length &&
+        saved.frames.every((f, i) => f.id === data[i].id && Array.isArray(f.layers))) {
+      data = saved.frames;
+    }
+  }
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let activeFrameId = data[0]?.id || null;
+  let selected = null; // { frameId, layerId }
+  let zoom = 0.42;
+  let panX = 0;
+  let panY = 0;
+  let editingEl = null;
+  let layout = {};
+
+  function computeLayout() {
+    layout = {};
+    const cols = [PAD_TOP, PAD_TOP];
+    const colX = [PAD_X, PAD_X + 1440 + GAP_X];
+    data.forEach((frame) => {
+      const col = cols[0] <= cols[1] ? 0 : 1;
+      const left = colX[col];
+      const top = cols[col];
+      layout[frame.id] = { left, top, col };
+      cols[col] = top + frame.h + GAP_Y;
+    });
+    const maxRight = Math.max(...data.map((f) => layout[f.id].left + f.w), 0);
+    const maxBottom = Math.max(...data.map((f) => layout[f.id].top + f.h), 0);
+    layout._bounds = { left: PAD_X, top: PAD_TOP - 64, right: maxRight, bottom: maxBottom };
+  }
+
+  function layerEl(frameId, layerId) {
+    return document.querySelector(`.canvas-frame[data-frame-id="${frameId}"] .layer[data-layer-id="${layerId}"]`);
+  }
+  function frameObj(frameId) { return data.find((f) => f.id === frameId); }
+  function layerObj(frameId, layerId) { return frameObj(frameId)?.layers.find((l) => l.id === layerId); }
+
+  function renderFrame(frame, index, left, top, isClean) {
+    const wrap = document.createElement('div');
+    wrap.className = 'canvas-frame-wrap' + (!isClean && frame.id === activeFrameId ? ' active' : '');
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
+    wrap.style.width = frame.w + 'px';
+    wrap.style.height = frame.h + 'px';
+    wrap.dataset.frameId = frame.id;
+    const layersHTML = frame.layers.map((layer) => {
+      const lockedClass = layer.locked ? ' locked' : '';
+      return `<div class="layer${lockedClass}" data-layer-id="${layer.id}" data-frame-id="${frame.id}" style="left:${layer.x}px;top:${layer.y}px;width:${layer.w}px;height:${layer.h}px"><div class="layer-inner">${layer.html}</div></div>`;
+    }).join('');
+    const label = isClean ? '' : `<div class="canvas-frame-label"><b>${String(index + 1).padStart(2, '0')} · ${frame.name}</b><span>${frame.en} · ${frame.mood}</span><em>${frame.w} × ${frame.h}</em></div>`;
+    wrap.innerHTML = `${label}<div class="canvas-frame${isClean ? ' clean' : ''}" data-frame-id="${frame.id}" style="width:${frame.w}px;height:${frame.h}px;background:${frame.bg || '#fff'}">${layersHTML}</div>`;
+    return wrap;
+  }
+
+  function setupCleanFrame() {
+    document.body.className = 'clean-mode';
+    const frame = frameObj(singleFrame) || data[0];
+    document.body.innerHTML = `<div id="clean-host" style="width:${frame.w}px;height:${frame.h}px;background:${frame.bg || '#fff'}"></div>`;
+    const host = $('#clean-host');
+    host.appendChild(renderFrame(frame, data.indexOf(frame), 0, 0, true));
+    document.title = `${frame.name} · ${frame.en}`;
+  }
+
+  function buildShell() {
+    computeLayout();
+    const nav = data.map((f, i) => `<button class="frame-item${f.id === activeFrameId ? ' active' : ''}" data-focus-frame="${f.id}" type="button">
+      <span class="frame-num">${String(i + 1).padStart(2, '0')}</span>
+      <span class="frame-meta"><strong>${f.name}</strong><span>${f.en} · ${f.mood}</span><em>${f.w} × ${f.h}</em></span>
+    </button>`).join('');
+    document.body.className = 'canvas-shell';
+    document.body.innerHTML = `
+      <header class="canvas-topbar">
+        <div class="brand"><span class="brand-mark">D</span><span>Daily 个人风格主页画布</span><span class="doc-name">五个集合的个人主页 · 可编辑单文件</span></div>
+        <span class="autosave-pill" id="autosave-pill">已就绪 · 自动保存</span>
+        <div class="spacer"></div>
+        <button class="tb-btn" id="btn-fit" type="button">适应全览</button>
+        <button class="tb-btn" id="btn-prev" type="button">上一张</button>
+        <button class="tb-btn" id="btn-next" type="button">下一张</button>
+        <button class="tb-btn" id="btn-zoom-out" type="button">−</button>
+        <span class="canvas-zoom" id="zoom-label">42%</span>
+        <button class="tb-btn" id="btn-zoom-in" type="button">＋</button>
+        <button class="tb-btn" id="btn-export" type="button">导出 JSON</button>
+        <button class="tb-btn primary" id="btn-reset" type="button">恢复原始</button>
+      </header>
+      <div class="canvas-body">
+        <aside class="canvas-sidebar">
+          <div class="side-head"><h2>10 个个人主页 · 可编辑画布</h2><p>点击左侧切换画板；单击图层选中并拖动，双击直接改字。五个集合是每张主页的骨架，内容与位置自动保存在本机浏览器。</p></div>
+          <div class="frame-list" id="frame-list">${nav}</div>
+          <div class="side-foot"><b>文案依据</b>：Innate Daily 真实仓库内容（5 个作品、6 篇已发布笔记、3 个 Skills、4 个仓库、教程选 5 篇，截至 2026-12-16）。标「示例」的为占位。</div>
+        </aside>
+        <main class="canvas-viewport" id="viewport">
+          <div class="canvas-world" id="world"></div>
+          <div class="canvas-hint">空白处拖动平移 · ⌘/Ctrl + 滚轮缩放 · 普通滚轮上下浏览 · 双击图层改字</div>
+        </main>
+        <aside class="canvas-props">
+          <div class="props-head"><h2>属性与图层</h2><p>每个区块都是独立图层，可改字、挪位、复制、锁定或删除。</p></div>
+          <div class="props-scroll" id="props-scroll"></div>
+        </aside>
+      </div>`;
+    drawWorld();
+    wireShell();
+    selectLayer(null);
+  }
+
+  function drawWorld() {
+    const world = $('#world');
+    if (!world) return;
+    world.innerHTML = '';
+    computeLayout();
+    data.forEach((frame, i) => {
+      const pos = layout[frame.id];
+      world.appendChild(renderFrame(frame, i, pos.left, pos.top, false));
+    });
+    applyTransform();
+    $$('.canvas-frame', world).forEach(bindFrameEvents);
+  }
+
+  function applyTransform() {
+    const world = $('#world');
+    if (!world) return;
+    world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    const zl = $('#zoom-label');
+    if (zl) zl.textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function fitAll() {
+    const vp = $('#viewport');
+    if (!vp) return;
+    const b = layout._bounds;
+    const bw = b.right - b.left, bh = b.bottom - b.top;
+    const vw = vp.clientWidth, vh = vp.clientHeight;
+    zoom = clamp(Math.min((vw - 70) / bw, (vh - 76) / bh), 0.028, 0.5);
+    panX = (vw - bw * zoom) / 2 - b.left * zoom;
+    panY = 44 - b.top * zoom;
+    applyTransform();
+  }
+
+  function focusFrame(frameId) {
+    const frame = frameObj(frameId);
+    if (!frame) return;
+    activeFrameId = frameId;
+    $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === frameId));
+    $$('.canvas-frame-wrap').forEach((w) => w.classList.toggle('active', w.dataset.frameId === frameId));
+    const vp = $('#viewport');
+    if (!vp) return;
+    zoom = clamp((vp.clientWidth - 68) / frame.w, 0.24, 0.62);
+    const pos = layout[frameId] || { left: 0, top: 0 };
+    panX = (vp.clientWidth - frame.w * zoom) / 2 - pos.left * zoom;
+    panY = 74 - pos.top * zoom;
+    applyTransform();
+    if (!selected) renderProps();
+  }
+
+  function flashSaved() {
+    const pill = $('#autosave-pill');
+    const st = $('#status-line');
+    const now = new Date();
+    const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (pill) {
+      pill.textContent = `已自动保存 ${t}`;
+      pill.classList.remove('saving');
+      clearTimeout(flashSaved._pill);
+      flashSaved._pill = setTimeout(() => { pill.textContent = '本地自动保存已开启'; }, 2200);
+    }
+    if (st) {
+      st.textContent = `已保存到本机 localStorage · ${t}`;
+      clearTimeout(flashSaved._st);
+      flashSaved._st = setTimeout(() => { if (st.isConnected) st.textContent = ''; }, 1800);
+    }
+  }
+
+  function saveData() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), frames: data })); } catch (e) {}
+    flashSaved();
+  }
+
+  function selectLayer(target) {
+    selected = target;
+    $$('.layer.selected').forEach((el) => el.classList.remove('selected'));
+    if (target) {
+      const el = layerEl(target.frameId, target.layerId);
+      if (el) el.classList.add('selected');
+      if (target.frameId !== activeFrameId) {
+        activeFrameId = target.frameId;
+        $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === activeFrameId));
+        $$('.canvas-frame-wrap').forEach((w) => w.classList.toggle('active', w.dataset.frameId === activeFrameId));
+      }
+    }
+    renderProps();
+  }
+
+  function renderProps() {
+    const box = $('#props-scroll');
+    if (!box) return;
+    const frame = frameObj(activeFrameId);
+    if (!selected) {
+      box.innerHTML = `<div class="prop-empty">当前画板：<b>${frame.name}</b>（${frame.en}）<br>${frame.summary}<br><br>单击任意图层查看坐标与尺寸；双击图层即可直接改字。</div>
+        <div class="prop-group" style="margin-top:12px"><label>当前画板</label><input type="text" value="${escapeAttr(frame.name)} · ${frame.en}（${frame.w}×${frame.h}）" readonly></div>
+        <div class="prop-group"><label>气质</label><input type="text" value="${escapeAttr(frame.mood)}" readonly></div>
+        <div class="status-line" id="status-line"></div>
+        <div class="props-tip"><b>编辑方式</b><br>· 单击图层选中，拖动移动<br>· 双击进入文字编辑，<kbd>Esc</kbd> 或点空白退出<br>· 选中后 <kbd>Delete</kbd> 删除，方向键微调 1px<br>· <kbd>Shift</kbd> + 方向键微调 10px<br>· 修改自动写入 localStorage，刷新不丢<br>· 右上角可导出 JSON 或恢复原始</div>`;
+      return;
+    }
+    const layer = layerObj(selected.frameId, selected.layerId);
+    if (!layer) { selected = null; renderProps(); return; }
+    box.innerHTML = `
+      <div class="status-line" id="status-line"></div>
+      <div class="prop-group"><label>图层名称</label><input type="text" id="p-name" value="${escapeAttr(layer.name)}"></div>
+      <div class="prop-group"><label>所在画板</label><input type="text" value="${escapeAttr(frameObj(selected.frameId).name)}" readonly></div>
+      <div class="prop-grid">
+        <div class="prop-group"><label>X</label><input type="number" id="p-x" value="${Math.round(layer.x)}"></div>
+        <div class="prop-group"><label>Y</label><input type="number" id="p-y" value="${Math.round(layer.y)}"></div>
+        <div class="prop-group"><label>宽 W</label><input type="number" id="p-w" value="${Math.round(layer.w)}"></div>
+        <div class="prop-group"><label>高 H</label><input type="number" id="p-h" value="${Math.round(layer.h)}"></div>
+      </div>
+      <div class="prop-actions">
+        <button class="prop-btn" id="p-dup" type="button">复制图层</button>
+        <button class="prop-btn danger" id="p-del" type="button">删除图层</button>
+        <button class="prop-btn" id="p-front" type="button">移到最上层</button>
+        <button class="prop-btn" id="p-back" type="button">移到底层</button>
+        <button class="prop-btn" id="p-lock" type="button">${layer.locked ? '解锁图层' : '锁定图层'}</button>
+        <button class="prop-btn" id="p-done" type="button">完成选择</button>
+      </div>
+      <div class="props-tip"><b>提示</b><br>双击该图层可以直接改字；拖动图层可调整位置；修改自动保存在当前浏览器。<br><br>图层 ID：<span style="font-family:Menlo,monospace">${layer.id}</span></div>`;
+    wirePropInputs();
+  }
+
+  function wirePropInputs() {
+    if (!selected) return;
+    const layer = layerObj(selected.frameId, selected.layerId);
+    const el = layerEl(selected.frameId, selected.layerId);
+    if (!layer || !el) return;
+    const apply = () => {
+      el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+      el.style.width = layer.w + 'px'; el.style.height = layer.h + 'px';
+    };
+    const bindNum = (id, key) => {
+      const input = $(id); if (!input) return;
+      input.addEventListener('change', () => {
+        const v = Math.round(Number(input.value) || 0);
+        layer[key] = v; apply(); saveData();
+      });
+    };
+    bindNum('#p-x', 'x'); bindNum('#p-y', 'y'); bindNum('#p-w', 'w'); bindNum('#p-h', 'h');
+    const name = $('#p-name');
+    if (name) name.addEventListener('change', () => { layer.name = name.value || '未命名图层'; saveData(); });
+    $('#p-dup')?.addEventListener('click', () => {
+      const copy = { ...layer, id: layer.id + '-copy-' + Math.random().toString(36).slice(2, 6), name: layer.name + ' 副本', x: layer.x + 24, y: layer.y + 24, locked: false };
+      const idx = frameObj(selected.frameId).layers.findIndex((l) => l.id === layer.id);
+      frameObj(selected.frameId).layers.splice(idx + 1, 0, copy);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: copy.id });
+    });
+    $('#p-del')?.addEventListener('click', () => {
+      if (layer.locked) { alert('该图层已锁定，请先解锁再删除。'); return; }
+      const fr = frameObj(selected.frameId);
+      fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+      redrawFrame(selected.frameId); saveData(); selectLayer(null);
+    });
+    $('#p-front')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      fr.layers.push(fr.layers.splice(idx, 1)[0]);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-back')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      if (idx > 0) {
+        const target = fr.layers[0].locked ? 1 : 0;
+        const [item] = fr.layers.splice(idx, 1);
+        fr.layers.splice(target, 0, item);
+      }
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-lock')?.addEventListener('click', () => {
+      layer.locked = !layer.locked;
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-done')?.addEventListener('click', () => selectLayer(null));
+  }
+
+  function redrawFrame(frameId) {
+    const wrap = document.querySelector(`.canvas-frame-wrap[data-frame-id="${frameId}"]`);
+    if (!wrap) return;
+    const frame = frameObj(frameId);
+    const idx = data.indexOf(frame);
+    const pos = layout[frameId];
+    if (editingEl) editingEl = null;
+    const fresh = renderFrame(frame, idx, pos.left, pos.top, false);
+    if (frame.id === activeFrameId) fresh.classList.add('active');
+    wrap.replaceWith(fresh);
+    bindFrameEvents(fresh.querySelector('.canvas-frame'));
+    if (selected && selected.frameId === frameId) {
+      const el = layerEl(frameId, selected.layerId);
+      if (el) el.classList.add('selected');
+    }
+  }
+
+  function bindFrameEvents(frameEl) {
+    if (!frameEl) return;
+    $$('.layer', frameEl).forEach((el) => {
+      const frameId = el.dataset.frameId, layerId = el.dataset.layerId;
+      el.addEventListener('pointerdown', (ev) => {
+        if (clean || ev.button !== 0) return;
+        const layer = layerObj(frameId, layerId);
+        if (!layer || layer.locked) return;
+        if (el.classList.contains('editing')) return;
+        ev.stopPropagation();
+        selectLayer({ frameId, layerId });
+        const startX = ev.clientX, startY = ev.clientY, ox = layer.x, oy = layer.y;
+        el.setPointerCapture(ev.pointerId);
+        let moved = false;
+        const move = (e) => {
+          const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
+          if (!moved && Math.hypot(dx, dy) < 2.5) return;
+          moved = true;
+          layer.x = Math.round(ox + dx); layer.y = Math.round(oy + dy);
+          el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+          const px = $('#p-x'), py = $('#p-y'); if (px) px.value = layer.x; if (py) py.value = layer.y;
+        };
+        const up = () => {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          if (moved) saveData();
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      });
+      el.addEventListener('dblclick', (ev) => {
+        if (clean) return;
+        ev.stopPropagation();
+        const layer = layerObj(frameId, layerId);
+        if (!layer || layer.locked) return;
+        selectLayer({ frameId, layerId });
+        enterEdit(el, layer);
+      });
+    });
+  }
+
+  function enterEdit(el, layer) {
+    if (editingEl) exitEdit();
+    editingEl = el;
+    el.classList.add('editing');
+    const inner = el.querySelector('.layer-inner');
+    if (!inner) return;
+    inner.setAttribute('contenteditable', 'true');
+    inner.focus();
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(inner);
+    sel.removeAllRanges(); sel.addRange(range);
+    const finish = () => {
+      if (!editingEl || editingEl !== el) return;
+      inner.removeAttribute('contenteditable');
+      el.classList.remove('editing');
+      layer.html = inner.innerHTML;
+      editingEl = null;
+      saveData();
+      renderProps();
+    };
+    inner.addEventListener('blur', finish, { once: true });
+    inner.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); inner.blur(); }
+      e.stopPropagation();
+    });
+    el._finishEdit = finish;
+  }
+  function exitEdit() {
+    if (editingEl && editingEl._finishEdit) editingEl._finishEdit();
+    editingEl = null;
+  }
+
+  function wireShell() {
+    const vp = $('#viewport');
+    $('#frame-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-focus-frame]');
+      if (btn) { exitEdit(); selectLayer(null); focusFrame(btn.dataset.focusFrame); }
+    });
+    $('#btn-fit')?.addEventListener('click', () => { exitEdit(); selectLayer(null); fitAll(); });
+    const zoomAroundCenter = (factor) => {
+      const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+      const old = zoom;
+      zoom = clamp(zoom * factor, 0.03, 1.4);
+      panX = cx - (cx - panX) * (zoom / old);
+      panY = cy - (cy - panY) * (zoom / old);
+      applyTransform();
+    };
+    $('#btn-zoom-in')?.addEventListener('click', () => zoomAroundCenter(1.18));
+    $('#btn-zoom-out')?.addEventListener('click', () => zoomAroundCenter(1 / 1.18));
+    const stepFrame = (dir) => {
+      const idx = data.findIndex((f) => f.id === activeFrameId);
+      const next = (idx + dir + data.length) % data.length;
+      exitEdit(); selectLayer(null); focusFrame(data[next].id);
+    };
+    $('#btn-prev')?.addEventListener('click', () => stepFrame(-1));
+    $('#btn-next')?.addEventListener('click', () => stepFrame(1));
+    $('#btn-export')?.addEventListener('click', () => {
+      exitEdit();
+      const blob = new Blob([JSON.stringify({ v: 1, app: 'daily-home-canvas', exportedAt: new Date().toISOString(), frames: data }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daily-home-canvas.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+    });
+    $('#btn-reset')?.addEventListener('click', () => {
+      if (!confirm('恢复为最初的原型画布？本机保存的修改会被清除。')) return;
+      localStorage.removeItem(STORE_KEY);
+      location.reload();
+    });
+
+    let panning = false, sx = 0, sy = 0, px = 0, py = 0;
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.layer') || e.target.closest('.canvas-frame-label')) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      panning = true; sx = e.clientX; sy = e.clientY; px = panX; py = panY;
+      vp.classList.add('panning'); vp.setPointerCapture(e.pointerId);
+      if (selected) selectLayer(null);
+    });
+    vp.addEventListener('pointermove', (e) => {
+      if (!panning) return;
+      panX = px + (e.clientX - sx); panY = py + (e.clientY - sy); applyTransform();
+    });
+    const endPan = () => { panning = false; vp.classList.remove('panning'); };
+    vp.addEventListener('pointerup', endPan);
+    vp.addEventListener('pointercancel', endPan);
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const rect = vp.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const old = zoom;
+        zoom = clamp(zoom * (e.deltaY < 0 ? 1.08 : 0.93), 0.03, 1.4);
+        panX = mx - (mx - panX) * (zoom / old);
+        panY = my - (my - panY) * (zoom / old);
+      } else {
+        panX -= e.deltaX;
+        panY -= e.deltaY;
+      }
+      applyTransform();
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      const t = e.target;
+      const tag = (t.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || t.isContentEditable) return;
+      if (e.key === 'Escape') { exitEdit(); selectLayer(null); return; }
+      if (!selected) return;
+      const layer = layerObj(selected.frameId, selected.layerId);
+      if (!layer) return;
+      const el = layerEl(selected.frameId, selected.layerId);
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (layer.locked) return;
+        e.preventDefault();
+        const fr = frameObj(selected.frameId);
+        fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+        redrawFrame(selected.frameId); saveData(); selectLayer(null);
+      } else if (e.key.startsWith('Arrow') && !layer.locked) {
+        e.preventDefault();
+        const d = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowLeft') layer.x -= d;
+        if (e.key === 'ArrowRight') layer.x += d;
+        if (e.key === 'ArrowUp') layer.y -= d;
+        if (e.key === 'ArrowDown') layer.y += d;
+        el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+        const px2 = $('#p-x'), py2 = $('#p-y'); if (px2) px2.value = layer.x; if (py2) py2.value = layer.y;
+        saveData();
+      }
+    });
+  }
+
+  function escapeAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+  if (!data.length) {
+    document.body.innerHTML = '<p style="font:14px sans-serif;padding:24px">没有可显示的画板。</p>';
+    return;
+  }
+  if (clean) {
+    setupCleanFrame();
+  } else {
+    buildShell();
+    requestAnimationFrame(() => { focusFrame(activeFrameId); });
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { cn } from "@ui"
-import { SoftLayers, SoftPenLine } from "./icons/soft-icons"
+import { SoftLayers, SoftLayoutGrid, SoftPenLine } from "./icons/soft-icons"
 
 /**
- * 全局悬浮视图切换：日常（笔记） ⇄ Collections（作品）。
+ * 全局悬浮视图切换：日常（笔记） ⇄ Collections（作品） ⇄ 原型 show-case。
  * 由 RootLayout 固定在页面顶部居中，任何页面都存在。
  * 本地编辑入口在侧栏底部的 Settings 里（sidebar-settings.tsx）。
  */
@@ -11,6 +11,9 @@ export function AppSwitcher({ className }: { className?: string }) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const navigate = useNavigate()
   const onCollections = pathname.startsWith("/collections")
+  const onShowcase = pathname.startsWith("/showcase")
+
+  const onWriting = !onCollections && !onShowcase
 
   const itemClass = (active: boolean) =>
     cn(
@@ -30,9 +33,9 @@ export function AppSwitcher({ className }: { className?: string }) {
       <button
         type="button"
         role="tab"
-        aria-selected={!onCollections}
+        aria-selected={onWriting}
         title="日常"
-        className={itemClass(!onCollections)}
+        className={itemClass(onWriting)}
         onClick={() => navigate({ to: "/writing", search: {} })}
       >
         <SoftPenLine className="size-3.5 shrink-0" data-icon />
@@ -48,6 +51,17 @@ export function AppSwitcher({ className }: { className?: string }) {
       >
         <SoftLayers className="size-3.5 shrink-0" data-icon />
         Collections
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={onShowcase}
+        title="原型 show-case"
+        className={itemClass(onShowcase)}
+        onClick={() => navigate({ to: "/showcase" })}
+      >
+        <SoftLayoutGrid className="size-3.5 shrink-0" data-icon />
+        原型 show-case
       </button>
     </div>
   )

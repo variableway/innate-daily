@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily · 10 个个人化 Landing Page 原型画布</title>
+<style>
+/* ──────────────────────────────────────────────────────────────
+   Daily Landing Pages · Editable prototype canvas shell
+   Single-file, no external dependencies. 1440px desktop frames,
+   variable height per landing page.
+   ────────────────────────────────────────────────────────────── */
+:root {
+  --shell-bg: #e9e6df;
+  --panel: #fbfaf6;
+  --line: #d9d4ca;
+  --ink: #1d1b18;
+  --muted: #777168;
+  --accent: #5b3df5;
+  --accent-2: #3f2bc4;
+  --accent-soft: #ece8ff;
+  --danger: #a8473d;
+}
+html, body { height: 100%; }
+body.canvas-shell {
+  margin: 0;
+  overflow: hidden;
+  background: var(--shell-bg);
+  color: var(--ink);
+  font-family: "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+button, input { font: inherit; }
+
+.canvas-topbar {
+  position: fixed; inset: 0 0 auto 0; height: 54px; z-index: 30;
+  display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  background: #1b1917; color: #f5f1e8; border-bottom: 1px solid #34302a;
+}
+.canvas-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.canvas-topbar .brand-mark {
+  width: 27px; height: 27px; border-radius: 8px; background: #6c4dff; color: #fff;
+  display: grid; place-items: center; font-size: 14px; font-weight: 800; box-shadow: 0 0 0 1px rgba(255,255,255,.16) inset;
+}
+.canvas-topbar .doc-name { font-size: 12px; color: #bdb6a9; font-weight: 400; }
+.canvas-topbar .spacer { flex: 1; }
+.autosave-pill {
+  font-size: 10.5px; color: #a9d7bd; border: 1px solid #2f493d; background: #1e2c25;
+  height: 24px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 999px; white-space: nowrap;
+}
+.autosave-pill.saving { color: #f4d39a; border-color: #5a4728; background: #30271a; }
+.tb-btn {
+  height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid #443f37;
+  background: #2a2722; color: #efebe1; font-size: 12px; cursor: pointer; white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease;
+}
+.tb-btn:hover { background: #36322b; border-color: #5a5348; }
+.tb-btn.primary { background: #f0c36a; color: #241f16; border-color: #f0c36a; font-weight: 700; }
+.tb-btn.primary:hover { background: #f6ce80; }
+.tb-btn:disabled { opacity: .4; cursor: default; }
+.canvas-zoom { font-size: 12px; color: #d7d0c2; min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.canvas-body { position: fixed; inset: 54px 0 0 0; display: flex; }
+.canvas-sidebar {
+  width: 238px; flex: 0 0 238px; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.side-head { padding: 14px 14px 11px; border-bottom: 1px solid var(--line); }
+.side-head h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; letter-spacing: .01em; }
+.side-head p { margin: 0; font-size: 10.5px; line-height: 1.6; color: var(--muted); }
+.frame-list { flex: 1; overflow-y: auto; padding: 8px; }
+.frame-item {
+  width: 100%; display: flex; gap: 9px; align-items: flex-start; text-align: left;
+  padding: 9px 8px; margin-bottom: 4px; border-radius: 9px; border: 1px solid transparent;
+  background: transparent; cursor: pointer; color: inherit;
+}
+.frame-item:hover { background: #f1eee7; }
+.frame-item.active { background: var(--accent-soft); border-color: #cfc6fb; }
+.frame-num { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace; font-size: 10px; color: #918a7f; padding-top: 2px; width: 26px; flex: 0 0 26px; letter-spacing: .03em; }
+.frame-item.active .frame-num { color: var(--accent-2); font-weight: 700; }
+.frame-meta { min-width: 0; flex: 1; }
+.frame-meta strong { display: block; font-size: 12.5px; font-weight: 650; line-height: 1.35; }
+.frame-meta span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+.frame-meta em { display: inline-block; margin-top: 4px; font-style: normal; font-size: 9.5px; color: #6f6980; background: #f0edf9; border: 1px solid #e0dbf0; border-radius: 999px; padding: 1px 6px; }
+.frame-item.active .frame-meta em { background: #fff; border-color: #d4cbf8; }
+.side-foot { padding: 10px 12px 12px; border-top: 1px solid var(--line); font-size: 10px; line-height: 1.6; color: var(--muted); }
+.side-foot b { color: #49443c; }
+
+.canvas-viewport { flex: 1; position: relative; overflow: hidden; background: #e6e3db; cursor: grab; }
+.canvas-viewport.panning { cursor: grabbing; }
+.canvas-viewport::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(#c7c2b7 1px, transparent 1.2px); background-size: 22px 22px; opacity: .55;
+}
+.canvas-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.canvas-frame-wrap { position: absolute; }
+.canvas-frame-label {
+  position: absolute; left: 0; top: -54px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+  color: #3b3730; user-select: none; pointer-events: none;
+}
+.canvas-frame-label b { font-size: 23px; font-weight: 750; letter-spacing: -.01em; }
+.canvas-frame-label span { font-size: 15px; color: #6f695f; }
+.canvas-frame-label em { font-style: normal; font-size: 11.5px; color: #8a8377; border: 1px solid #c9c3b7; border-radius: 999px; padding: 2px 8px; background: rgba(255,255,255,.45); }
+.canvas-frame {
+  position: relative; overflow: hidden; background: #fff;
+  box-shadow: 0 18px 50px rgba(31, 28, 22, .17), 0 0 0 1px rgba(31, 28, 22, .08);
+  cursor: default;
+}
+.canvas-frame-wrap.active .canvas-frame { box-shadow: 0 20px 60px rgba(31, 28, 22, .23), 0 0 0 2px var(--accent); }
+.layer { position: absolute; overflow: visible; }
+.layer > .layer-inner { width: 100%; height: 100%; }
+.canvas-frame:not(.clean) .layer:hover { outline: 1px dashed rgba(91, 61, 245, .55); outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.locked { cursor: default; }
+.canvas-frame:not(.clean) .layer.editing { outline: 2px solid #e06a3c; outline-offset: 2px; cursor: text; }
+.canvas-frame:not(.clean) .layer.editing > .layer-inner { user-select: text; cursor: text; }
+.canvas-frame.clean .layer { outline: none !important; pointer-events: none !important; }
+.canvas-frame .layer.locked { pointer-events: none; }
+
+.canvas-props {
+  width: 286px; flex: 0 0 286px; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.props-head { padding: 14px 14px 11px; border-bottom: 1px solid var(--line); }
+.props-head h2 { margin: 0 0 4px; font-size: 13px; }
+.props-head p { margin: 0; font-size: 10.5px; color: var(--muted); line-height: 1.6; }
+.props-scroll { flex: 1; overflow-y: auto; padding: 12px 14px 16px; }
+.prop-empty { font-size: 11.5px; line-height: 1.7; color: #5f5a51; background: #f2efe8; border: 1px solid #e3ded4; border-radius: 9px; padding: 10px 11px; }
+.prop-empty b { color: #2e2a24; }
+.prop-group { margin-bottom: 12px; }
+.prop-group label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 5px; letter-spacing: .02em; }
+.prop-group input[type="text"], .prop-group input[type="number"] {
+  width: 100%; height: 32px; border: 1px solid #d4cfc5; border-radius: 6px; background: #fff; padding: 0 9px;
+  font-size: 12px; color: var(--ink); outline: none;
+}
+.prop-group input:focus { border-color: #9a89f0; box-shadow: 0 0 0 2px #e7e2fb; }
+.prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.prop-btn { height: 32px; border-radius: 6px; border: 1px solid #d4cfc5; background: #fff; font-size: 12px; cursor: pointer; color: var(--ink); }
+.prop-btn:hover { background: #f4f1ea; }
+.prop-btn.danger { color: var(--danger); border-color: #e3c5c1; }
+.prop-btn.wide { grid-column: 1 / -1; }
+.props-tip { border-top: 1px solid var(--line); padding-top: 11px; margin-top: 4px; font-size: 10.5px; line-height: 1.7; color: var(--muted); }
+.props-tip kbd { display: inline-block; padding: 0 4px; border: 1px solid #cfc9bd; border-bottom-width: 2px; border-radius: 4px; background: #fff; font-family: inherit; font-size: 10px; color: #4a463f; }
+.status-line { font-size: 10.5px; color: #5f8a70; padding: 0 2px 8px; min-height: 18px; }
+.canvas-hint {
+  position: absolute; left: 14px; bottom: 12px; z-index: 5; padding: 7px 11px; border-radius: 8px;
+  background: rgba(27, 25, 23, .84); color: #f1ede4; font-size: 10.5px; pointer-events: none; backdrop-filter: blur(6px);
+  line-height: 1.4;
+}
+
+/* Clean export / screenshot mode */
+body.clean-mode { margin: 0; background: #fff; overflow: hidden; }
+body.clean-mode .canvas-topbar, body.clean-mode .canvas-sidebar, body.clean-mode .canvas-props,
+body.clean-mode .canvas-hint { display: none !important; }
+#clean-host { position: relative; overflow: hidden; }
+#clean-host .canvas-frame { box-shadow: none !important; outline: none !important; }
+
+@media (max-width: 1280px) {
+  .canvas-topbar .doc-name { display: none; }
+  .canvas-sidebar { width: 208px; flex-basis: 208px; }
+  .canvas-props { width: 250px; flex-basis: 250px; }
+}
+
+
+/* ── 00-common.css ── */
+/* Shared base for every landing page. All real styles are prefixed p1…p10. */
+.lp, .lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  font-family: "Inter", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #1d1b18; line-height: 1.5; text-align: left; letter-spacing: 0;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+.lp h1, .lp h2, .lp h3, .lp h4, .lp h5, .lp p { margin: 0; padding: 0; font-weight: inherit; }
+.lp ul, .lp ol { margin: 0; padding: 0; list-style: none; }
+.lp a { color: inherit; text-decoration: none; }
+.lp button { font: inherit; border: 0; background: none; padding: 0; color: inherit; }
+.lp code { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+.lp .mono { font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+.lp .serif { font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif; }
+.lp .kai { font-family: "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.lp .sample {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+  border: 1px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; white-space: nowrap; vertical-align: middle; line-height: 1;
+  font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+.lp .sample::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .75; }
+.lp .arrow { display: inline-block; font-family: "Helvetica Neue", Arial, sans-serif; }
+.lp .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.lp .layer-inner { height: 100%; }
+.lp [data-deco] { pointer-events: none; }
+
+/* ── 01-sticky.css ── */
+/* ── p01 便签墙 · Sticky Notes ─────────────────────────────── */
+.lp.q1 { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif; color: #2a2418; background: transparent; }
+.q1-bg { background: radial-gradient(1200px 700px at 20% 0%, rgba(255, 250, 235, .35), transparent 70%), linear-gradient(180deg, #d9c6a3 0%, #d2bd97 55%, #d8c5a2 100%); }
+.q1-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 9px), repeating-linear-gradient(0deg, rgba(90, 60, 20, .035) 0 1px, transparent 1px 14px); }
+.q1-note { position: absolute; padding: 22px 24px 18px; box-shadow: 0 12px 20px rgba(58, 38, 8, .2), 0 1px 2px rgba(58, 38, 8, .25); }
+.q1-note::before { content: ""; position: absolute; left: 50%; top: -9px; width: 84px; height: 20px; margin-left: -42px; background: rgba(255, 255, 255, .5); box-shadow: 0 1px 2px rgba(58, 38, 8, .18); }
+.q1-note.y { background: #ffe27a; }
+.q1-note.p { background: #ffc9d5; }
+.q1-note.b { background: #bfe4f6; }
+.q1-note.g { background: #c9ecb7; }
+.q1-note.w { background: #fffdf5; }
+.q1-note h3 { font-size: 22px; line-height: 1.35; font-weight: 700; letter-spacing: .01em; margin-bottom: 8px; }
+.q1-note p { font-size: 17px; line-height: 1.75; }
+.q1-note p + p { margin-top: 1px; }
+.q1-note .big { font-size: 30px; line-height: 1.35; font-weight: 700; }
+.q1-note .mono { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13.5px; line-height: 1.8; letter-spacing: -.01em; }
+.q1-note .chk { font-family: "JetBrains Mono", Menlo, monospace; font-size: 15px; line-height: 1.95; }
+.q1-note .sign { text-align: right; }
+.q1-strip { height: 44px; background: rgba(255, 253, 245, .82); box-shadow: 0 6px 12px rgba(58, 38, 8, .14); display: flex; align-items: center; padding: 0 22px; gap: 12px; }
+.q1-strip .sample { color: #6b5a3a; flex: none; }
+.q1-strip p { font-size: 12.5px; line-height: 1.5; color: #4a3f2b; }
+
+/* ── 02-letter.css ── */
+/* ── p02 一封信 · A Letter ─────────────────────────────────── */
+.lp.q2 { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif; color: #2b2620; background: transparent; }
+.q2-bg { background: linear-gradient(180deg, #fcf8ef 0%, #faf5ea 100%); }
+.q2-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, transparent 0 37px, rgba(104, 126, 170, .24) 37px 38px); background-position: 0 22px; }
+.q2-air { position: absolute; left: 0; right: 0; height: 16px; background: repeating-linear-gradient(135deg, #d7534c 0 14px, #fcf8ef 14px 28px, #3d6fb5 28px 42px, #fcf8ef 42px 56px); }
+.q2-air.t { top: 0; }
+.q2-air.b { bottom: 0; }
+.q2-margin { position: absolute; left: 300px; top: 0; bottom: 0; width: 1px; background: rgba(208, 78, 68, .42); }
+.q2-head .date { text-align: right; font-size: 17px; color: #6b6357; }
+.q2-head .hello { margin-top: 30px; font-size: 34px; font-weight: 700; letter-spacing: .02em; }
+.q2-head .sub { margin-top: 10px; font-size: 16px; color: #7a7265; }
+.q2-stamp { height: 100%; border: 2px dashed rgba(128, 106, 72, .5); background: #f6efe0; padding: 14px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.q2-stamp .st { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; letter-spacing: .12em; color: #7b6b50; }
+.q2-stamp .big { margin-top: 12px; font-size: 27px; line-height: 1.3; font-weight: 700; color: #3a3126; }
+.q2-stamp .dt { margin-top: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; color: #7b6b50; }
+.q2-stamp .paid { margin-top: 4px; font-size: 10px; color: #a23b32; }
+.q2-body p { font-size: 19px; line-height: 38px; text-indent: 2em; }
+.q2-body p + p { margin-top: 19px; }
+.q2-body p.flat { text-indent: 0; }
+.q2-body b { font-weight: 700; background: linear-gradient(transparent 60%, rgba(255, 212, 84, .8) 60% 92%, transparent 92%); }
+.q2-sign .t { text-align: right; font-size: 19px; line-height: 38px; }
+.q2-sign .n { margin-top: 8px; text-align: right; font-size: 34px; line-height: 1.35; font-weight: 700; }
+.q2-sign .d { margin-top: 2px; text-align: right; font-size: 15px; color: #7a7265; }
+.q2-sign .ps { margin-top: 22px; font-size: 16px; line-height: 30px; color: #a23b32; }
+.q2-sign .ps b { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; letter-spacing: .06em; }
+.q2-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q2-foot .sample { color: #7a6a4c; flex: none; }
+.q2-foot p { font-size: 13px; line-height: 1.5; color: #6b6357; }
+
+/* ── 03-notebook.css ── */
+/* ── p03 随手记 · Field Notebook ───────────────────────────── */
+.lp.q3 { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif; color: #2a2620; background: transparent; }
+.q3-bg { background: radial-gradient(1000px 600px at 50% 0%, rgba(255, 255, 255, .35), transparent 70%), linear-gradient(180deg, #cdd7d2 0%, #c3cec9 100%); }
+.q3-spread { display: flex; position: relative; height: 100%; box-shadow: 0 20px 40px rgba(36, 48, 46, .26); }
+.q3-spread::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 44px; margin-left: -22px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .1) 42%, rgba(0, 0, 0, .2) 50%, rgba(0, 0, 0, .1) 58%, transparent); pointer-events: none; }
+.q3-page { flex: 1; height: 100%; background-color: #fdfdf8; background-image: linear-gradient(rgba(58, 92, 148, .14) 1px, transparent 1px), linear-gradient(90deg, rgba(58, 92, 148, .14) 1px, transparent 1px); background-size: 24px 24px; padding: 34px 44px; position: relative; }
+.q3-page h2 { display: inline-block; font-size: 26px; line-height: 1.35; font-weight: 700; padding: 0 5px; background: linear-gradient(transparent 52%, rgba(255, 220, 84, .9) 52% 96%, transparent 96%); }
+.q3-page .ptitle { margin-bottom: 22px; }
+.q3-ent { display: flex; gap: 12px; margin-bottom: 15px; }
+.q3-ent .no { flex: none; width: 26px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; color: #b0463c; padding-top: 6px; }
+.q3-ent h3 { font-size: 19px; line-height: 1.4; font-weight: 700; }
+.q3-ent p { font-size: 15.5px; line-height: 1.65; color: #4a4438; }
+.q3-chk { margin-bottom: 20px; }
+.q3-chk h3 { font-size: 20px; line-height: 1.4; font-weight: 700; margin-bottom: 6px; }
+.q3-chk p { font-size: 15.5px; line-height: 26px; color: #3a342a; }
+.q3-red { margin-top: 6px; font-size: 17px; line-height: 1.6; color: #b0463c; }
+.q3-pair { margin-bottom: 24px; }
+.q3-pair .old { font-size: 16px; line-height: 1.6; color: #8a8478; text-decoration: line-through; }
+.q3-pair .new { font-size: 18px; line-height: 1.5; font-weight: 700; }
+.q3-pair .new::before { content: "→ "; color: #b0463c; }
+.q3-note { margin-top: 8px; font-size: 15px; line-height: 1.7; color: #6b6457; }
+.q3-have { margin-top: 22px; padding-top: 16px; border-top: 1.5px dashed rgba(60, 50, 30, .3); }
+.q3-have h3 { font-size: 20px; line-height: 1.4; font-weight: 700; margin-bottom: 6px; }
+.q3-have p { font-size: 16px; line-height: 28px; }
+.q3-pno { position: absolute; right: 44px; bottom: 14px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .08em; color: #9a9488; }
+.q3-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q3-foot .sample { color: #5b6a64; flex: none; }
+.q3-foot p { font-size: 13px; line-height: 1.5; color: #4d5a55; }
+
+/* ── 04-chat.css ── */
+/* ── p04 聊天记录 · Chat Log ───────────────────────────────── */
+.lp.q4 { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; color: #1c1c1c; background: transparent; }
+.q4-bg { background: #ededed; }
+.q4-top { height: 72px; background: #f7f7f7; border-bottom: 1px solid #dcdcdc; display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+.q4-top .av { width: 40px; height: 40px; border-radius: 6px; background: #3d7bd9; color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 700; }
+.q4-top .who b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.q4-top .who span { display: block; font-size: 11.5px; color: #8a8a8a; line-height: 1.4; }
+.q4-top .when { margin-left: auto; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; letter-spacing: .06em; color: #8a8a8a; }
+.q4-top .sample { color: #8a6d2f; flex: none; }
+.q4-side { height: 100%; background: #f7f7f7; border-right: 1px solid #dcdcdc; padding: 16px 0; position: relative; }
+.q4-side .search { margin: 0 14px 12px; height: 30px; border-radius: 6px; background: #e6e6e6; display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: #9a9a9a; }
+.q4-contact { display: flex; align-items: center; gap: 11px; padding: 12px 14px; }
+.q4-contact.on { background: #e3e3e3; }
+.q4-contact .av { width: 40px; height: 40px; border-radius: 6px; color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 700; flex: none; }
+.q4-contact .meta { min-width: 0; }
+.q4-contact .meta b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.q4-contact .meta span { display: block; font-size: 11.5px; color: #8f8f8f; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.q4-side .note { position: absolute; left: 14px; right: 14px; bottom: 18px; border: 1px dashed #c9c9c9; border-radius: 8px; padding: 12px 13px; }
+.q4-side .note .sample { color: #8a6d2f; }
+.q4-side .note p { margin-top: 8px; font-size: 12px; line-height: 1.65; color: #5c5c5c; }
+.q4-chat { height: 100%; position: relative; padding: 22px 34px 0; }
+.q4-sep { text-align: center; margin-bottom: 14px; }
+.q4-sep span { display: inline-block; height: 24px; padding: 0 12px; border-radius: 999px; background: #dadada; color: #6d6d6d; font-size: 11.5px; line-height: 24px; }
+.q4-msg { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; }
+.q4-msg.me { flex-direction: row-reverse; }
+.q4-msg .av { width: 38px; height: 38px; border-radius: 6px; color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; flex: none; }
+.q4-msg .bub { max-width: 470px; padding: 11px 16px; border-radius: 8px; background: #fff; font-size: 15.5px; line-height: 1.6; color: #1c1c1c; }
+.q4-msg.me .bub { background: #95ec69; }
+.q4-msg .bub b { font-weight: 600; }
+.q4-input { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; border-top: 1px solid #dcdcdc; background: #f7f7f7; display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+.q4-input .box { flex: 1; height: 38px; border-radius: 6px; background: #fff; border: 1px solid #e1e1e1; display: flex; align-items: center; padding: 0 14px; font-size: 13.5px; color: #a5a5a5; }
+.q4-input .send { height: 38px; padding: 0 18px; border-radius: 6px; background: #07c160; color: #fff; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; }
+.q4-right { height: 100%; background: #fbfbfb; border-left: 1px solid #dcdcdc; padding: 20px 20px; }
+.q4-right h3 { font-size: 14px; font-weight: 600; color: #1c1c1c; }
+.q4-right h3 + p { margin-top: 4px; font-size: 11.5px; color: #8f8f8f; line-height: 1.5; }
+.q4-files { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.q4-files div { border: 1px solid #e4e4e4; border-radius: 6px; background: #fff; padding: 8px 10px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; line-height: 1.5; color: #3a3a3a; word-break: break-word; }
+.q4-right .real { margin-top: 22px; padding-top: 16px; border-top: 1px solid #e4e4e4; }
+.q4-right .real .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: #e7f6ec; color: #0b6b39; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
+.q4-right .real p { margin-top: 10px; font-size: 13px; line-height: 1.9; color: #2c2c2c; }
+.q4-right .real p b { font-family: "JetBrains Mono", Menlo, monospace; font-weight: 700; }
+.q4-right .say { margin-top: 20px; border: 1px dashed #c9c9c9; border-radius: 8px; padding: 12px 13px; }
+.q4-right .say .sample { color: #8a6d2f; }
+.q4-right .say p { margin-top: 8px; font-size: 12px; line-height: 1.65; color: #5c5c5c; }
+
+/* ── 05-list.css ── */
+/* ── p05 二十条 · Twenty Things ────────────────────────────── */
+.lp.q5 { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; color: #141414; background: transparent; }
+.q5-bg { background: #ffffff; }
+.q5-bg::before { content: ""; position: absolute; left: 88px; top: 0; bottom: 0; width: 1px; background: rgba(224, 49, 45, .5); }
+.q5-head .kick { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 600; letter-spacing: .16em; color: #e0312d; }
+.q5-head h1 { margin-top: 18px; font-size: 72px; line-height: 1.15; font-weight: 700; letter-spacing: -.03em; color: #111; }
+.q5-head .sub { margin-top: 16px; font-size: 16px; line-height: 1.7; color: #6a6a6a; }
+.q5-list { display: flex; gap: 40px; }
+.q5-col { flex: 1; }
+.q5-item { display: flex; align-items: center; gap: 16px; height: 104px; border-top: 1px solid #1a1a1a; }
+.q5-item.last { border-bottom: 1px solid #1a1a1a; }
+.q5-item .no { flex: none; width: 34px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; font-weight: 600; color: #e0312d; }
+.q5-item .tx { font-size: 23px; line-height: 1.5; color: #171717; }
+.q5-item.hl .tx { background: linear-gradient(transparent 60%, rgba(224, 49, 45, .2) 60% 94%, transparent 94%); }
+.q5-note { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 22px; line-height: 1.6; color: #c22d29; }
+.q5-foot { height: 100%; display: flex; align-items: center; gap: 14px; }
+.q5-foot .sample { color: #7a6a55; flex: none; }
+.q5-foot p { font-size: 13px; line-height: 1.5; color: #6a6a6a; }
+.q5-foot .sig { margin-left: auto; font-size: 15px; color: #141414; }
+
+/* ── 06-marginalia.css ── */
+/* ── p06 书摘批注 · Marginalia ─────────────────────────────── */
+.lp.q6 { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; color: #1e1b16; background: transparent; }
+.q6-bg { background: radial-gradient(900px 500px at 50% 0%, rgba(255, 255, 255, .4), transparent 70%), linear-gradient(180deg, #e6dfd1 0%, #ded6c6 100%); }
+.q6-top { height: 100%; display: flex; align-items: flex-end; justify-content: space-between; }
+.q6-top .t { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 28px; font-weight: 700; color: #2a2620; }
+.q6-top .m { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .12em; color: #8d8676; padding-bottom: 6px; }
+.q6-page { height: 100%; background: #fffdf7; box-shadow: 0 18px 36px rgba(60, 50, 30, .22); padding: 44px 52px; display: flex; gap: 40px; }
+.q6-text { flex: 1; min-width: 0; }
+.q6-text .rh { display: flex; justify-content: space-between; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .1em; color: #8d8676; padding-bottom: 12px; border-bottom: 1px solid #d9d2c2; }
+.q6-text h2 { margin-top: 24px; font-size: 20px; line-height: 1.4; font-weight: 700; }
+.q6-text ul { margin-top: 10px; }
+.q6-text li { position: relative; padding-left: 18px; font-size: 17px; line-height: 32px; }
+.q6-text li + li { margin-top: 6px; }
+.q6-text li::before { content: "·"; position: absolute; left: 5px; font-weight: 700; }
+.q6-text blockquote { margin-top: 16px; border-left: 3px solid #c9bfa8; background: #f7f2e6; padding: 12px 16px; font-size: 15.5px; line-height: 30px; color: #4d4638; }
+.q6-row { margin-top: 12px; display: flex; gap: 12px; }
+.q6-row .k { flex: none; width: 112px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11.5px; line-height: 28px; color: #7b6f58; }
+.q6-row .v { flex: 1; font-size: 16px; line-height: 28px; }
+.q6-text mark { color: inherit; padding: 0 2px; }
+.q6-text mark.y { background: rgba(255, 221, 87, .78); }
+.q6-text mark.p { background: rgba(255, 172, 182, .62); }
+.q6-text mark.g { background: rgba(160, 226, 172, .62); }
+.q6-text sup.mk { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; font-weight: 700; color: #c0392b; margin-left: 2px; }
+.q6-text .src { margin-top: 20px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; line-height: 1.6; color: #8d8676; }
+.q6-margin { flex: none; width: 376px; border-left: 1px solid rgba(192, 57, 43, .35); padding-left: 28px; }
+.q6-margin .ttl { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10px; letter-spacing: .14em; color: #8d8676; padding-bottom: 12px; border-bottom: 1px solid rgba(0, 0, 0, .14); margin-bottom: 16px; }
+.q6-margin .an { display: flex; gap: 10px; margin-bottom: 16px; }
+.q6-margin .an .n { flex: none; width: 22px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; font-weight: 700; color: #c0392b; padding-top: 6px; }
+.q6-margin .an p { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 18px; line-height: 1.7; color: #2a2620; }
+.q6-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q6-foot .sample { color: #7a6a4c; flex: none; }
+.q6-foot p { font-size: 13px; line-height: 1.5; color: #5f584a; }
+
+/* ── 07-home.css ── */
+/* ── p07 个人主页 · Home Page ──────────────────────────────── */
+.lp.q7 { font-family: "Times New Roman", "Songti SC", "STSong", "Noto Serif SC", serif; color: #111; background: transparent; }
+.q7-bg { background-color: #d7dce1; background-image: linear-gradient(45deg, rgba(255, 255, 255, .22) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .22) 75%), linear-gradient(45deg, rgba(255, 255, 255, .22) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .22) 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
+.q7-box { height: 100%; background: #fff; border: 1px solid #8a8a8a; box-shadow: 4px 4px 0 rgba(0, 0, 0, .18); padding: 0 60px 36px; }
+.q7-stripe { height: 24px; margin: 0 -60px 24px; background: repeating-linear-gradient(135deg, #ffd400 0 14px, #1a1a1a 14px 28px); display: flex; align-items: center; justify-content: center; }
+.q7-stripe span { background: #fff; padding: 0 10px; font-size: 11.5px; font-weight: 700; color: #111; }
+.q7-box h1 { font-size: 30px; line-height: 1.3; font-weight: 700; }
+.q7-box p { margin-top: 8px; font-size: 15px; line-height: 24px; }
+.q7-box hr { border: 0; border-top: 1px solid #999; margin: 18px 0 0; }
+.q7-box h2 { margin-top: 18px; padding-bottom: 4px; font-size: 18px; line-height: 1.4; font-weight: 700; border-bottom: 1px solid #ccc; }
+.q7-box ul { margin-top: 8px; }
+.q7-box li { font-size: 15px; line-height: 26px; }
+.q7-box a { color: #0000ee; text-decoration: underline; }
+.q7-box .d { color: #777; font-size: 12.5px; }
+.q7-box pre { margin-top: 8px; background: #f4f4f4; border: 1px solid #ccc; padding: 10px 12px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12.5px; line-height: 20px; white-space: pre; }
+.q7-box .end { margin-top: 14px; font-size: 12.5px; line-height: 20px; color: #555; }
+.q7-box .end .sample { color: #6b5a2f; height: 20px; font-size: 9px; padding: 0 7px; margin-right: 6px; }
+
+/* ── 08-diary.css ── */
+/* ── p08 今日日记 · Diary ──────────────────────────────────── */
+.lp.q8 { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif; color: #2f2a22; background: transparent; }
+.q8-bg { background: radial-gradient(900px 560px at 50% 0%, rgba(120, 140, 190, .28), transparent 70%), linear-gradient(180deg, #2b3348 0%, #232a3d 100%); }
+.q8-page { height: 100%; background: #fffaf0; border-radius: 4px; box-shadow: 0 24px 50px rgba(0, 0, 0, .4); padding: 40px 56px; }
+.q8-page .hd { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1.5px solid #d8ccb0; }
+.q8-page .hd .date { font-size: 25px; font-weight: 700; }
+.q8-page .hd .pg { font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: .1em; color: #9a8c6e; }
+.q8-page .intro { margin-top: 14px; font-size: 15px; line-height: 1.6; color: #8a7a58; }
+.q8-sec { display: flex; gap: 22px; margin-top: 20px; }
+.q8-sec .t { flex: none; width: 92px; padding-top: 4px; }
+.q8-sec .t span { display: inline-block; height: 24px; padding: 0 10px; border: 1px solid #b9a98a; border-radius: 999px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; line-height: 22px; color: #8a7a58; }
+.q8-sec .c { flex: 1; min-width: 0; }
+.q8-sec h3 { display: flex; align-items: center; gap: 10px; font-size: 22px; line-height: 1.4; font-weight: 700; }
+.q8-sec h3 .tag { font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: #efe6d2; color: #8a7a58; }
+.q8-sec h3 .tag.real { background: #dcecdf; color: #2f6b46; }
+.q8-sec p { margin-top: 6px; font-size: 17px; line-height: 1.8; }
+.q8-sec p.note { font-size: 13.5px; line-height: 1.6; color: #8a7a58; }
+.q8-sec .src { margin-top: 6px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; color: #7d8f7f; }
+.q8-sec .stamp { margin-top: 12px; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 2px solid #c0392b; border-radius: 4px; color: #c0392b; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.q8-end { margin-top: 22px; padding-top: 14px; border-top: 1.5px dashed #d8ccb0; font-size: 17px; line-height: 1.8; }
+.q8-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q8-foot .sample { color: #d7c9a8; flex: none; }
+.q8-foot p { font-size: 13px; line-height: 1.5; color: #c3cbdc; }
+
+/* ── 09-stickers.css ── */
+/* ── p09 贴纸与涂鸦 · Stickers & Doodles ───────────────────── */
+.lp.q9 { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; color: #1b1712; background: transparent; --ink: #1b1712; --coral: #ff6b4a; --teal: #0f6b63; --yel: #ffd166; --indigo: #3f4bb8; }
+.q9-bg { background-color: #fff8e7; background-image: radial-gradient(rgba(255, 107, 74, .2) 1.6px, transparent 1.8px); background-size: 34px 34px; }
+.q9-bub { position: absolute; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 7px 7px 0 var(--ink); padding: 24px 30px; }
+.q9-bub::after { content: ""; position: absolute; left: 46px; bottom: -19px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 18px solid var(--ink); }
+.q9-bub .kick { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--coral); }
+.q9-bub h1 { margin-top: 10px; font-size: 54px; line-height: 1.15; font-weight: 860; letter-spacing: -.04em; }
+.q9-bub .sub { margin-top: 12px; font-size: 15px; line-height: 1.5; color: #4d463a; }
+.q9-badge { position: absolute; border: 3px solid var(--ink); border-radius: 50%; background: var(--coral); box-shadow: 7px 7px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.q9-badge b { display: block; font-size: 40px; line-height: 1.22; font-weight: 860; color: #fffdf8; letter-spacing: -.02em; }
+.q9-badge span { margin-top: 10px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; color: #ffe3d8; }
+.q9-talk { position: absolute; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); padding: 20px 24px; }
+.q9-talk p { font-size: 21px; line-height: 1.55; font-weight: 700; }
+.q9-talk .lb { margin-top: 12px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; color: rgba(27, 23, 18, .62); }
+.q9-talk.y { background: var(--yel); }
+.q9-talk.t { background: #9fe0d2; }
+.q9-talk.c { background: #ffb7a3; }
+.q9-doodle { position: absolute; }
+.q9-sheet .st { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--teal); }
+.q9-stk { position: absolute; height: 84px; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 5px 5px 0 var(--ink); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 820; letter-spacing: -.01em; }
+.q9-stk.s1 { background: #ffe6dc; }
+.q9-stk.s2 { background: #d9f0ea; }
+.q9-stk.s3 { background: #fff0c9; }
+.q9-stk.s4 { background: #e6e9ff; }
+.q9-rules { height: 100%; border: 2.5px dashed var(--ink); border-radius: 18px; background: #fffdf8; padding: 22px 28px; }
+.q9-rules h3 { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 28px; font-weight: 700; }
+.q9-rules ol { margin-top: 14px; }
+.q9-rules li { display: flex; align-items: center; gap: 12px; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 21px; line-height: 1.5; }
+.q9-rules li + li { margin-top: 10px; }
+.q9-rules li i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--coral); border: 2px solid var(--ink); color: #fffdf8; display: grid; place-items: center; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; font-weight: 700; font-style: normal; }
+.q9-rules .end { margin-top: 16px; font-size: 13px; color: #6a6152; }
+.q9-how { height: 100%; border: 3px solid var(--ink); border-radius: 18px; background: #fff0c2; box-shadow: 6px 6px 0 var(--ink); padding: 22px 28px; }
+.q9-how h3 { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 28px; font-weight: 700; }
+.q9-how .steps { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.q9-how .steps span { height: 54px; border: 2.5px solid var(--ink); border-radius: 14px; background: #fffdf8; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 14px; font-weight: 700; }
+.q9-how .steps span i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--teal); color: #fffdf8; display: grid; place-items: center; font-size: 11px; }
+.q9-how .note { margin-top: 14px; font-size: 13.5px; line-height: 1.7; color: #4d463a; }
+.q9-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q9-foot .sample { color: #7a6a55; flex: none; }
+.q9-foot p { font-size: 13px; line-height: 1.5; color: #5f574a; }
+
+/* ── 10-manual.css ── */
+/* ── p10 使用说明 · A Friendly Manual ──────────────────────── */
+.lp.q10 { font-family: "JetBrains Mono", Menlo, Consolas, monospace; color: #1a1a1a; background: transparent; }
+.q10-bg { background: #f3efe4; }
+.q10-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, rgba(26, 26, 26, .035) 0 1px, transparent 1px 30px); }
+.q10-mast { height: 100%; border: 4px double #1a1a1a; padding: 20px 30px; display: flex; align-items: center; justify-content: space-between; background: rgba(243, 239, 228, .7); }
+.q10-mast .l b { display: block; font-size: 58px; line-height: 1.1; font-weight: 700; letter-spacing: .06em; }
+.q10-mast .l span { display: block; margin-top: 8px; font-size: 14px; color: #4a4a4a; }
+.q10-mast .r { text-align: right; font-size: 11.5px; line-height: 1.9; color: #4a4a4a; }
+.q10-mast .r b { color: #c8452c; }
+.q10-body { display: flex; gap: 40px; height: 100%; }
+.q10-col { flex: 1; }
+.q10-sec { border-top: 2px solid #1a1a1a; padding: 12px 0 16px; }
+.q10-sec .sh { display: flex; align-items: baseline; gap: 10px; }
+.q10-sec .sh .no { font-size: 12px; font-weight: 700; color: #c8452c; }
+.q10-sec .sh h3 { font-size: 17px; line-height: 1.4; font-weight: 700; letter-spacing: .02em; }
+.q10-sec p { margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: #2b2b2b; }
+.q10-aside { margin-top: 10px; border: 1px dashed #1a1a1a; padding: 9px 12px; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 15px; line-height: 1.65; color: #3a342a; }
+.q10-aside b { font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; color: #c8452c; margin-right: 6px; }
+.q10-code { margin-top: 8px; background: #1a1a1a; color: #f3efe4; padding: 10px 12px; font-size: 12.5px; line-height: 1.8; white-space: pre; }
+.q10-end { margin-top: 18px; border: 2px solid #1a1a1a; padding: 14px 20px; font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size: 22px; line-height: 1.6; }
+.q10-end span { display: block; margin-top: 4px; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; color: #4a4a4a; }
+.q10-foot { height: 100%; display: flex; align-items: center; gap: 12px; }
+.q10-foot .sample { color: #6b5a3a; flex: none; }
+.q10-foot p { font-size: 12.5px; line-height: 1.5; color: #4a4a4a; }
+
+</style>
+</head>
+<body class="canvas-shell">
+<script>
+window.LP_FRAMES = [];
+
+/* ── 01-sticky.js ── */
+(function () {
+  const note = (x, y, w, h, color, inner) => `<div class="q1-note ${color}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${inner}</div>`;
+
+  const head = [
+    note(0, 0, 420, 180, 'w', `<h3>先说结论</h3><p class="big">不是产品，是我的桌子。</p><p>它是我给自己搭的，顺手也留给同路人看看。</p>`),
+    note(450, 10, 400, 170, 'p', `<h3>如果你只想读</h3><p>打开首页就能读。</p><p>不用注册，也不用装任何东西。</p><p>真的，点开就是文章。</p>`),
+    note(880, 4, 400, 180, 'b', `<h3>如果你想自己搭</h3><p>clone 下来，pnpm install，</p><p>pnpm dev，打开 localhost:4016。</p><p>没有别的服务要开通。</p>`)
+  ].join('');
+
+  const daily = [
+    note(0, 0, 420, 230, 'y', `<h3>每天就写五段</h3><p class="chk">□ 计划</p><p class="chk">□ 完成</p><p class="chk">□ 未完成（顺延）</p><p class="chk">□ 亮点（可分享）</p><p class="chk">□ 教训</p>`),
+    note(450, 14, 400, 180, 'g', `<h3>为什么是五段</h3><p>写不出来的时候，</p><p>至少有五个问题接着我。</p><p>别的都不写，也没关系。</p>`),
+    note(880, 6, 400, 210, 'w', `<h3>顺手记一条</h3><p>今天修完 P0，</p><p>pnpm test 从 76 passed / 2 failed</p><p>变成 85 passed 全绿。</p><p>那天没敢庆祝太久。</p>`)
+  ].join('');
+
+  const line = [
+    note(0, 0, 620, 200, 'b', `<h3>private/ 和 docs/daily/ 的那条线</h3><p>原始笔记放在 private/daily/，已 gitignore，不入库，也不进构建。</p><p>只有我亲手提升到 docs/daily/ 的「亮点」才会公开。</p><p>这条线我不敢越：越了，写东西的手就会软。</p>`),
+    note(650, 10, 630, 200, 'p', `<h3>想法的走法</h3><p>Inbox → Action → Output → Input/Output。</p><p>状态写在 frontmatter 的 stage 字段里。</p><p>变成成品只翻字段，文件不动，链接不断。</p>`)
+  ].join('');
+
+  const works = [
+    note(0, 0, 240, 170, 'y', `<h3>Innate Daily</h3><p>这个站自己。</p><p class="mono">2026-10-26</p>`),
+    note(260, 6, 240, 170, 'g', `<h3>Spark CLI</h3><p>Go 写的命令行，</p><p>替我干重复活。</p><p class="mono">2026-10-22</p>`),
+    note(520, 0, 240, 170, 'b', `<h3>随意上海</h3><p>城市文化探索站，</p><p>六个板块。</p><p class="mono">2026-05-31</p>`),
+    note(780, 8, 240, 170, 'p', `<h3>Innate Feeds</h3><p>GitHub Trending</p><p>/ Starred 浏览。</p><p class="mono">2026-10-31</p>`),
+    note(1040, 4, 240, 170, 'w', `<h3>Innate vYtDL</h3><p>封装 yt-dlp 的</p><p>下载器。</p><p class="mono">2026-11-07</p>`)
+  ].join('');
+
+  const rest = [
+    note(0, 0, 400, 190, 'w', `<h3>3 个 Skills</h3><p class="mono">daily-collections</p><p class="mono">create-repo</p><p class="mono">deploy-daily</p><p>先自己用，再留在仓库里。</p>`),
+    note(430, 10, 400, 180, 'y', `<h3>踩过的坑</h3><p>一开始把状态写进文件名，</p><p>后来发现链接会断。</p><p>现在只改字段。</p>`),
+    note(860, 4, 420, 185, 'g', `<h3>还没做的</h3><p>Landing Page 还在改。</p><p>skills、playbook 的页面没落地。</p><p>不急，先把每天写完。</p>`)
+  ].join('');
+
+  const run = [
+    note(0, 0, 800, 205, 'w', `<h3>如果你想抄一份</h3><p class="mono">pnpm install</p><p class="mono">pnpm dev → http://localhost:4016/</p><p class="mono">pnpm build → dist/，复制 404.html</p><p class="mono">git push → GitHub Pages 自动重建</p><p>仓库里没写 license，动手前先看 README。</p>`),
+    note(830, 8, 450, 180, 'p', `<h3>最后一句</h3><p class="big">它不完美，但每天都在。</p><p class="sign">—— PatPark</p>`)
+  ].join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p01', no: 'p01', name: '便签墙', en: 'Sticky Notes', mood: '牛皮纸桌面 · 彩色便签 · 手写口吻',
+    w: 1440, h: 1650, bg: '#d6c29e',
+    summary: '一桌子便签：结论、怎么读、怎么搭、每天五段、那条线、想法走法、五件作品、三个 Skills、踩过的坑、还没做的，全部用便签口吻写给自己。',
+    layers: [
+      { id: 'q1-bg', name: '背景 · 牛皮纸桌面', x: 0, y: 0, w: 1440, h: 1650, locked: true, html: `<div class="lp q1 q1-bg"></div>` },
+      { id: 'q1-head', name: '开头三张便签', x: 80, y: 70, w: 1280, h: 200, html: `<div class="lp q1">${head}</div>` },
+      { id: 'q1-daily', name: '每天五段', x: 80, y: 300, w: 1280, h: 250, html: `<div class="lp q1">${daily}</div>` },
+      { id: 'q1-line', name: '那条线与想法走法', x: 80, y: 580, w: 1280, h: 215, html: `<div class="lp q1">${line}</div>` },
+      { id: 'q1-works', name: '五件作品', x: 80, y: 825, w: 1280, h: 185, html: `<div class="lp q1">${works}</div>` },
+      { id: 'q1-rest', name: 'Skills、坑、待办', x: 80, y: 1040, w: 1280, h: 205, html: `<div class="lp q1">${rest}</div>` },
+      { id: 'q1-run', name: '怎么抄一份', x: 80, y: 1275, w: 1280, h: 210, html: `<div class="lp q1">${run}</div>` },
+      { id: 'q1-foot', name: '底部说明条', x: 80, y: 1520, w: 1280, h: 60, html: `<div class="lp q1"><div class="q1-strip"><span class="sample">示例</span><p>便签是示意排版；作品、笔记、测试数字来自仓库公开记录，截至 2026-12-16。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 02-letter.js ── */
+(function () {
+  const body = [
+    ['', '上次你说，想知道那个「每天写一页」的站到底是怎么回事。我想干脆写封信说清楚，省得我又讲成产品介绍。'],
+    ['', '它叫 Innate Daily。一开始只是我想解决自己的问题：每天的计划、完成、没做完的事、亮点、教训，五个问题，写在<b>一个 Markdown 文件</b>里，文件名就是日期。写不出来的时候，至少有五个问题接着我。'],
+    ['', '写了一阵子，我想把其中能给人看的部分留下来。于是定了一条线：原始笔记放在 <b>private/daily/</b>，已经 gitignore，不入库，也不进构建；只有我亲手提升到 <b>docs/daily/</b> 的「亮点」才会公开。这条线我不敢越——越了，写东西的手就会软。'],
+    ['', '想法也走同一条路。Inbox、Action、Output，状态写在 frontmatter 的 stage 字段里。变成成品<b>只翻字段</b>，文件原地不动，所以以前发过的链接一个都没断。'],
+    ['', '顺手做出来的东西摆了五件：Spark CLI、随意上海、Innate Feeds、Innate vYtDL，还有这个站自己。三个 Agent Skills 也留在仓库里：daily-collections、create-repo、deploy-daily。'],
+    ['', '它没有账号、没有数据库、没有后端。内容在构建期就内联进页面，运行时不发任何网络请求。推一次 main，GitHub Pages 自己重建。'],
+    ['', '说实话，它离「好用」还差得远。Landing Page 还在改，skills 和 playbook 的页面没落地；测试从 76 passed / 2 failed 修到 85 passed 全绿那天，我也没敢庆祝太久。'],
+    ['', '但它每天都在。你要是哪天也想搭一个，clone 下来，pnpm install，pnpm dev，浏览器打开 localhost:4016，就能看见它。'],
+    ['', '先写到这。']
+  ].map(([cls, t]) => `<p class="${cls}">${t}</p>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p02', no: 'p02', name: '一封信', en: 'A Letter', mood: '横线信纸 · 第一人称长信 · 低密度',
+    w: 1440, h: 1700, bg: '#fbf7ee',
+    summary: '一封写给朋友的信：开头一句展信佳，中间九段把 Daily 是什么、五段容器、private 与 docs 的那条线、stage、五件作品、三个 Skills、静态发布和没做完的事讲完，末尾签名与 P.S.。',
+    layers: [
+      { id: 'q2-bg', name: '背景 · 信纸与航空边', x: 0, y: 0, w: 1440, h: 1700, locked: true, html: `<div class="lp q2 q2-bg"><div class="q2-air t"></div><div class="q2-air b"></div><div class="q2-margin"></div></div>` },
+      { id: 'q2-head', name: '日期与称呼', x: 340, y: 90, w: 760, h: 190, html: `<div class="lp q2 q2-head">
+        <div class="date">2026 年 12 月 16 日 · 夜</div>
+        <div class="hello">展信佳。</div>
+        <div class="sub">（写给一个问我「那个站到底怎么回事」的朋友）</div>
+      </div>` },
+      { id: 'q2-stamp', name: '邮票', x: 1150, y: 100, w: 150, h: 180, html: `<div class="lp q2"><div class="q2-stamp">
+        <div class="st">INNATE DAILY</div>
+        <div class="big">寄给<br>同路人</div>
+        <div class="dt">2026-12-16</div>
+        <div class="paid">邮资已付 · 示例</div>
+      </div></div>` },
+      { id: 'q2-body', name: '正文九段', x: 340, y: 310, w: 760, h: 1000, html: `<div class="lp q2 q2-body">${body}</div>` },
+      { id: 'q2-sign', name: '落款与 P.S.', x: 340, y: 1330, w: 760, h: 220, html: `<div class="lp q2 q2-sign">
+        <div class="t">祝好，</div>
+        <div class="n">PatPark</div>
+        <div class="d">写于一个普通的晚上</div>
+        <div class="ps"><b>P.S.</b> 想读的话，从站里的 /daily 日期条开始；这封信是示意，事实都来自仓库的公开记录。</div>
+      </div>` },
+      { id: 'q2-foot', name: '底部说明', x: 340, y: 1580, w: 760, h: 50, html: `<div class="lp q2"><div class="q2-foot"><span class="sample">示例</span><p>信的语气与收信人为示意；作品、笔记、测试与目录事实来自仓库公开记录。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 03-notebook.js ── */
+(function () {
+  const entries = [
+    ['01', '先解决自己的问题', '这个站的第一条规矩：先解决自己的问题，再考虑分享。'],
+    ['02', '一天一个文件', 'YYYY-MM-DD.md，五段，写完就算数。'],
+    ['03', '那条线', 'private/ 原始，docs/daily/ 亮点。线两边的东西，我分开写。'],
+    ['04', '想法的走法', 'stage: inbox → action → output。只翻字段，不迁文件。'],
+    ['05', '作品与笔记', 'tags 取交集，作品页自动显示「n 篇相关笔记」。'],
+    ['06', '发布', 'git push main，GitHub Pages 自己重建。']
+  ].map(([no, h, p]) => `<div class="q3-ent"><span class="no">${no}</span><div><h3>${h}</h3><p>${p}</p></div></div>`).join('');
+
+  const chk = (title, items) => `<div class="q3-chk"><h3>${title}</h3>${items.map((i) => `<p>□ ${i}</p>`).join('')}</div>`;
+  const page2 = [
+    '<div class="ptitle"><h2>三张清单</h2></div>',
+    chk('每天开机（5 分钟）', ['打开今天的日期文件', '写计划', '做完的勾掉', '没做完的写进顺延', '晚上补亮点和教训']),
+    chk('想法进来时', ['先扔进 inbox', '想清楚再标 action', '做完改 stage，不搬文件']),
+    chk('发布前', ['pnpm build 看一眼', '复制 404.html', '确认 private/ 没被带上', 'git push']),
+    '<div class="q3-red">别追求好看，先写完。</div>'
+  ].join('');
+
+  const pairs = [
+    ['状态写进文件名 → 链接会断', '状态写进 frontmatter 的 stage'],
+    ['什么都想公开 → 写东西的手会软', '只有亮点提升到 docs/daily/'],
+    ['想在页面里查数据 → 得有后端', '构建期内联，运行时零请求'],
+    ['封面图全塞进仓库 → 仓库越来越大', '不放封面就自动生成程序化封面']
+  ].map(([o, n]) => `<div class="q3-pair"><div class="old">${o}</div><div class="new">${n}</div></div>`).join('');
+
+  const page4 = [
+    '<div class="ptitle"><h2>还没做的（写给自己）</h2></div>',
+    chk('', ['Landing Page 定稿', '/skills 页面', '/playbook 页面', '每天的亮点多写两条']),
+    '<div class="q3-have"><h3>现在有的（别忘了）</h3><p>5 件作品 · 6 篇笔记 · 3 个 Skills</p><p>85 tests 全绿 · 4 份调研 · 24 个真实产品</p></div>',
+    '<div class="q3-red">不急。先把今天那一页写完。</div>'
+  ].join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p03', no: 'p03', name: '随手记', en: 'Field Notebook', mood: '方格本跨页 · 荧光笔 · 清单与批注',
+    w: 1440, h: 1470, bg: '#c8d3ce',
+    summary: '一本摊开的方格本：左页六条编号记录我怎么用它，右页三张清单；第二个跨页是「踩过的坑 → 现在的做法」和写给自己的待办，页边用红笔批注。',
+    layers: [
+      { id: 'q3-bg', name: '背景 · 桌面', x: 0, y: 0, w: 1440, h: 1470, locked: true, html: `<div class="lp q3 q3-bg"></div>` },
+      { id: 'q3-spread1', name: '第一跨页 · 怎么用与三张清单', x: 80, y: 90, w: 1280, h: 660, html: `<div class="lp q3"><div class="q3-spread">
+        <div class="q3-page"><div class="ptitle"><h2>这本子记的是：我怎么用它的</h2></div>${entries}<div class="q3-pno">p. 12</div></div>
+        <div class="q3-page">${page2}<div class="q3-pno">p. 13</div></div>
+      </div></div>` },
+      { id: 'q3-spread2', name: '第二跨页 · 坑与待办', x: 80, y: 800, w: 1280, h: 500, html: `<div class="lp q3"><div class="q3-spread">
+        <div class="q3-page"><div class="ptitle"><h2>踩过的坑 → 现在的做法</h2></div>${pairs}<div class="q3-note">每一条都是自己踩出来的，不是抄来的。</div><div class="q3-pno">p. 14</div></div>
+        <div class="q3-page">${page4}<div class="q3-pno">p. 15</div></div>
+      </div></div>` },
+      { id: 'q3-foot', name: '底部说明', x: 80, y: 1350, w: 1280, h: 50, html: `<div class="lp q3"><div class="q3-foot"><span class="sample">示例</span><p>本子的语气与批注为示意；目录、命令、作品与测试数字来自仓库公开记录。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 04-chat.js ── */
+(function () {
+  const F = { name: '阿岸', av: '岸', color: '#3d7bd9' };
+  const M = { name: '我', av: '我', color: '#6c4dff' };
+  const msgs = [
+    ['f', '你那个站到底是干嘛的？'],
+    ['m', '每天写一页 Markdown，五段：计划、完成、没完成、亮点、教训。'],
+    ['f', '就这？'],
+    ['m', '就这。写不出来的时候，至少有五个问题接着我。'],
+    ['f', '那别人能看到什么？'],
+    ['m', '只能看到「亮点」。原始笔记在 <b>private/daily/</b>，已 gitignore，不进构建。'],
+    ['f', '所以是手动挑的？'],
+    ['m', '手动。我把可分享的那段提升到 <b>docs/daily/</b>，其余留在本地。'],
+    ['f', '想法怎么管？'],
+    ['m', 'Inbox → Action → Output，状态写在 frontmatter 的 <b>stage</b> 里。'],
+    ['f', '变成成品要搬文件吗？'],
+    ['m', '不搬。只翻字段，文件原地不动，链接不断。'],
+    ['f', '听起来像产品。'],
+    ['m', '不是产品。没有账号、没有数据库、没有后端。'],
+    ['f', '那它怎么跑？'],
+    ['m', 'Vite + React，内容构建期内联，运行时零网络请求。推 main，GitHub Pages 自己重建。'],
+    ['f', '你做了几个东西来着？'],
+    ['m', '五件：Spark CLI、随意上海、Innate Feeds、Innate vYtDL，还有这个站。'],
+    ['f', '还有什么？'],
+    ['m', '三个 Agent Skills：daily-collections、create-repo、deploy-daily。'],
+    ['f', '我能抄一份吗？'],
+    ['m', '能。clone 下来，pnpm install，pnpm dev，打开 localhost:4016。'],
+    ['f', '有 license 吗？'],
+    ['m', '仓库里没写 license。你动手前先看 README，别听我瞎说。'],
+    ['f', '行，回头我试试。'],
+    ['m', '试完告诉我哪里难用。']
+  ];
+  const chatHTML = msgs.map(([who, t]) => {
+    const p = who === 'f' ? F : M;
+    return `<div class="q4-msg ${who === 'm' ? 'me' : ''}"><span class="av" style="background:${p.color}">${p.av}</span><div class="bub">${t}</div></div>`;
+  }).join('');
+
+  const contacts = [
+    ['on', '岸', '#3d7bd9', '阿岸', '行，回头我试试。'],
+    ['', '深', '#0f8f7a', '林深', '（还没聊）'],
+    ['', '文', '#8a8a8a', '文件传输助手', 'pnpm dev → localhost:4016']
+  ].map(([on, av, color, name, prev]) => `<div class="q4-contact ${on}"><span class="av" style="background:${color}">${av}</span><div class="meta"><b>${name}</b><span>${prev}</span></div></div>`).join('');
+
+  const files = [
+    'docs/daily/2026-12-16.md',
+    'docs/ideas/rethink-site-refactor-plan.md',
+    'docs/research/00-rethink-site-research-overview.md',
+    'docs/research/daily-plan-to-output.md',
+    'docs/research/idea-to-output-pipeline.md',
+    'docs/research/skills-areas-and-dogfooding.md',
+    'skills/collections',
+    'skills/create-repo',
+    'skills/deploy',
+    'src/data/collections.json'
+  ].map((f) => `<div>${f}</div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p04', no: 'p04', name: '聊天记录', en: 'Chat Log', mood: '聊天窗口 · 短句对话 · 高密度',
+    w: 1440, h: 2032, bg: '#ededed',
+    summary: '一段和朋友（示例）的聊天：26 条短气泡把 Daily 是什么、那条线、stage、怎么跑、五件作品、三个 Skills、能不能抄讲完；右侧列出聊天里提到的真实文件与事实核对。',
+    layers: [
+      { id: 'q4-bg', name: '背景 · 聊天窗口底色', x: 0, y: 0, w: 1440, h: 2032, locked: true, html: `<div class="lp q4 q4-bg"></div>` },
+      { id: 'q4-top', name: '聊天标题栏', x: 0, y: 0, w: 1440, h: 72, html: `<div class="lp q4"><div class="q4-top">
+        <span class="av">岸</span><div class="who"><b>阿岸</b><span>朋友 · 这段对话为示例</span></div><span class="sample">示例</span>
+        <span class="when">2026-12-16 · 21:10</span>
+      </div></div>` },
+      { id: 'q4-side', name: '左侧 · 会话列表', x: 0, y: 72, w: 300, h: 1960, html: `<div class="lp q4"><div class="q4-side">
+        <div class="search">搜索</div>
+        ${contacts}
+        <div class="note"><span class="sample">示例</span><p>朋友是虚构的；我说的每一句，都是我会说的话。事实部分见右侧文件列表。</p></div>
+      </div></div>` },
+      { id: 'q4-chat', name: '中间 · 26 条对话', x: 300, y: 72, w: 820, h: 1960, html: `<div class="lp q4"><div class="q4-chat">
+        <div class="q4-sep"><span>昨天 21:10（示例时刻）</span></div>
+        ${chatHTML}
+        <div class="q4-input"><div class="box">发消息…</div><span class="send">发送</span></div>
+      </div></div>` },
+      { id: 'q4-right', name: '右侧 · 文件与事实核对', x: 1120, y: 72, w: 320, h: 1960, html: `<div class="lp q4"><div class="q4-right">
+        <h3>聊天里提到的文件</h3><p>都真实存在于仓库里，点开就能看。</p>
+        <div class="q4-files">${files}</div>
+        <div class="real"><span class="tag">真实数据</span><p><b>5</b> 件作品 · <b>6</b> 篇已发布笔记<br><b>3</b> 个 Agent Skills · <b>85</b> tests passed<br><b>24</b> 个调研覆盖的真实产品</p></div>
+        <div class="say"><span class="sample">示例</span><p>对话、朋友与时刻为示意；文件路径与数字来自仓库公开记录。</p></div>
+      </div></div>` }
+    ]
+  });
+})();
+
+/* ── 05-list.js ── */
+(function () {
+  const items = [
+    '它不是产品，是我给自己搭的桌子。',
+    '每天一个文件，文件名就是日期。',
+    '五段：计划、完成、未完成、亮点、教训。',
+    '写不出来的时候，至少有五个问题接着我。',
+    '原始笔记在 private/，不入库也不进构建。',
+    '只有我亲手提升的亮点，才会出现在 docs/daily/。',
+    '这条线我不敢越。越了，写东西的手会软。',
+    '想法走 Inbox → Action → Output。',
+    '状态写在 frontmatter 的 stage 字段里。',
+    '变成成品只翻字段，文件不动，链接不断。',
+    '作品和笔记靠 tags 取交集，自动显示「n 篇相关笔记」。',
+    '五件作品：Spark CLI、随意上海、Innate Feeds、Innate vYtDL，还有它自己。',
+    '三个 Skills：daily-collections、create-repo、deploy-daily。',
+    '没有账号，没有数据库，没有后端。',
+    '内容在构建期内联，运行时零网络请求。',
+    '推 main，GitHub Pages 自己重建。',
+    '85 项测试全绿（从 76 passed / 2 failed 修过来的）。',
+    '调研覆盖了 24 个真实产品，写在 4 份报告里。',
+    '还没做完：Landing Page、/skills、/playbook。',
+    '它不完美，但它每天都在。'
+  ];
+  const hl = new Set([6, 9, 19]);
+  const col = (from, to) => items.slice(from, to).map((t, i) => {
+    const idx = from + i;
+    const last = idx === to - 1 ? ' last' : '';
+    return `<div class="q5-item${last}${hl.has(idx) ? ' hl' : ''}"><span class="no">${String(idx + 1).padStart(2, '0')}</span><span class="tx">${t}</span></div>`;
+  }).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p05', no: 'p05', name: '二十条', en: 'Twenty Things', mood: '黑白极简 · 编号清单随笔 · 一条一行',
+    w: 1440, h: 1650, bg: '#ffffff',
+    summary: '一张白纸上两列共 20 条编号短句：每条一行，从「它不是产品」讲到「它不完美，但它每天都在」，第 7、10、20 条用红笔划过，页脚一句红字批注。',
+    layers: [
+      { id: 'q5-bg', name: '背景 · 白纸与红线', x: 0, y: 0, w: 1440, h: 1650, locked: true, html: `<div class="lp q5 q5-bg"></div>` },
+      { id: 'q5-head', name: '标题', x: 120, y: 90, w: 1200, h: 330, html: `<div class="lp q5 q5-head">
+        <div class="kick">LIST / 写给自己，也写给路过的人</div>
+        <h1>关于这个站，我想说的 20 件事</h1>
+        <div class="sub">每条一行。想起来就补一句，懒得补就先空着。</div>
+      </div>` },
+      { id: 'q5-list', name: '二十条清单', x: 120, y: 300, w: 1200, h: 1040, html: `<div class="lp q5"><div class="q5-list"><div class="q5-col">${col(0, 10)}</div><div class="q5-col">${col(10, 20)}</div></div></div>` },
+      { id: 'q5-note', name: '红笔批注', x: 120, y: 1390, w: 1200, h: 90, html: `<div class="lp q5"><div class="q5-note">第 7 条我犹豫了很久，最后还是写了。</div></div>` },
+      { id: 'q5-foot', name: '底部说明', x: 120, y: 1520, w: 1200, h: 60, html: `<div class="lp q5"><div class="q5-foot"><span class="sample">示例</span><p>清单为个人口吻的示意；事实来自仓库公开记录，截至 2026-12-16。</p><span class="sig">—— PatPark</span></div></div>` }
+    ]
+  });
+})();
+
+/* ── 06-marginalia.js ── */
+(function () {
+  const notes = [
+    ['①', '这条线不能松。松了，写东西的手会软。'],
+    ['②', '85 全绿那天，其实只是把最后一个红灯修掉。'],
+    ['③', '只翻字段这条，我改过两次。'],
+    ['④', '写测试是为了让自己以后别手滑。'],
+    ['⑤', '计划、完成、未完成、教训都留在本地；公开的只有我挑的那段。'],
+    ['⑥', '一份 Markdown，两个视图。这句我想了很久。'],
+    ['⑦', '现在 Landing Page 还在改，就是照这个思路。'],
+    ['⑧', 'P3 的 /skills 和 /playbook 还没落地，写在这里提醒自己。'],
+    ['⑨', '顺便：仓库里没写 license，回头补。']
+  ].map(([n, t]) => `<div class="an"><span class="n">${n}</span><p>${t}</p></div>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p06', no: 'p06', name: '书摘批注', en: 'Marginalia', mood: '印刷书页 · 荧光笔 · 页边手写批注',
+    w: 1440, h: 1120, bg: '#e2dbcc',
+    summary: '一页「书」：左边是仓库里两段真实原文的印刷体节选（每日亮点与重构规划结论），右边页边用红笔写了九条第一人称批注，靠编号与荧光笔对应。',
+    layers: [
+      { id: 'q6-bg', name: '背景 · 桌面', x: 0, y: 0, w: 1440, h: 1120, locked: true, html: `<div class="lp q6 q6-bg"></div>` },
+      { id: 'q6-top', name: '页眉', x: 120, y: 60, w: 1200, h: 70, html: `<div class="lp q6"><div class="q6-top">
+        <div class="t">把仓库里的两段原文抄在这里，批注写给我自己。</div>
+        <div class="m">MARGINALIA · 原文为真实节选 · 批注为示例</div>
+      </div></div>` },
+      { id: 'q6-page', name: '书页 · 原文与页边批注', x: 120, y: 160, w: 1200, h: 810, html: `<div class="lp q6"><div class="q6-page">
+        <div class="q6-text">
+          <div class="rh"><span>INNATE DAILY · 原文节选</span><span>p. 1</span></div>
+          <h2>一、2026-12-16 的亮点</h2>
+          <ul>
+            <li>评审 issue #17 的三份调研报告与重构规划，核对了规划与仓库现状的差距。</li>
+            <li>定位并修掉 P0 阻塞：<mark class="p">pnpm test 从 76 passed / 2 failed 转为 85 passed 全绿<sup class="mk">②</sup></mark>。</li>
+            <li>定下每日笔记的隐私模型：<mark class="y">原始笔记留在 private/（不入库、不进构建），只有提升后的亮点进入 docs/daily/<sup class="mk">①</sup></mark>。</li>
+            <li>落地 <mark class="g">stage 状态位（inbox → action → output）：进 output 只翻字段，不迁文件<sup class="mk">③</sup></mark>。</li>
+            <li>加了隐私边界测试：<mark class="y">任何 glob 放宽到 docs/ 之外都会让 CI 变红<sup class="mk">④</sup></mark>。</li>
+          </ul>
+          <blockquote>这条笔记是 private/daily/2026-12-16.md 的公开投影：只有「亮点」段被提升，计划、完成、未完成与教训留在本地。<sup class="mk">⑤</sup></blockquote>
+          <h2>二、重构规划 · 结论速览（节选）</h2>
+          <div class="q6-row"><span class="k">新结构一句话</span><span class="v">同一份 markdown，两个视图（按题 stage / 按天 date），只读投影到两个出口（Writing / Collections）。<sup class="mk">⑥</sup></span></div>
+          <div class="q6-row"><span class="k">Landing 怎么改</span><span class="v">首屏三件套（身份 + current focus + 自用声明）→ 编号 1–4 画出 Inbox→Action→Output→I/O 管线 → 分区索引卡。<sup class="mk">⑦</sup></span></div>
+          <div class="q6-row"><span class="k">分几期落地</span><span class="v">4 期：P0 内容骨架与测试修复 → P1 数据模型 → P2 Landing + 导航重写 → P3 /daily + /skills + /playbook 新页面。<sup class="mk">⑧</sup></span></div>
+          <div class="src">原文出处：docs/daily/2026-12-16.md、docs/ideas/rethink-site-refactor-plan.md（节选，未改写）。</div>
+        </div>
+        <div class="q6-margin">
+          <div class="ttl">批注 / 我自己写的</div>
+          ${notes}
+        </div>
+      </div></div>` },
+      { id: 'q6-foot', name: '底部说明', x: 120, y: 1000, w: 1200, h: 60, html: `<div class="lp q6"><div class="q6-foot"><span class="sample">示例</span><p>页边批注为个人手记的示意；左侧原文为仓库真实节选，数字与路径未改写。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 07-home.js ── */
+(function () {
+  const notes = [
+    ['2026-12-16：测试全绿的一天', '2026-12-16'],
+    ['Re-think Daily Site：站点结构重构规划', '2026-12-15'],
+    ['三路调研总览：索引与跨报告结论', '2026-12-15'],
+    ['从每日计划到可分享产出', '2026-12-15'],
+    ['Idea Inbox 到成品输出的流水线', '2026-12-15'],
+    ['Skills 区域与「先解决自己的问题」', '2026-12-15']
+  ].map(([t, d]) => `<li><a href="#">${t}</a> <span class="d">${d}</span></li>`).join('');
+
+  const works = [
+    ['Innate Daily', '这个站自己', '2026-10-26'],
+    ['Spark CLI', 'Go 写的开发自动化命令行', '2026-10-22'],
+    ['随意上海', '上海城市文化探索站，六个板块', '2026-05-31'],
+    ['Innate Feeds', 'GitHub Trending / Starred 浏览', '2026-10-31'],
+    ['Innate vYtDL', '封装 yt-dlp 的下载器', '2026-11-07']
+  ].map(([t, d, date]) => `<li><a href="#">${t}</a> — ${d} <span class="d">${date}</span></li>`).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p07', no: 'p07', name: '个人主页', en: 'Home Page', mood: '早期个人主页 · 居中窄栏 · 蓝链接',
+    w: 1440, h: 1240, bg: '#d7dce1',
+    summary: '一页九十年代味道的个人主页：居中一个窄栏，「你好，我是 PatPark」之后是最近在写、做过的东西、Skills、关于这个站和怎么跑，蓝色下划线链接加横线分隔，最上面一条施工警示条。',
+    layers: [
+      { id: 'q7-bg', name: '背景 · 斜纹底', x: 0, y: 0, w: 1440, h: 1240, locked: true, html: `<div class="lp q7 q7-bg"></div>` },
+      { id: 'q7-box', name: '主页正文', x: 340, y: 70, w: 760, h: 1100, html: `<div class="lp q7"><div class="q7-box">
+        <div class="q7-stripe"><span>本页仍在施工</span></div>
+        <h1>你好，我是 PatPark。</h1>
+        <p>这里放我每天写的东西，和顺手做出来的几个小工具。没有账号，不用注册，点开就是文章。</p>
+        <hr>
+        <h2>最近在写</h2>
+        <ul>${notes}</ul>
+        <h2>做过的东西</h2>
+        <ul>${works}</ul>
+        <h2>Skills</h2>
+        <ul><li><a href="#">daily-collections</a> · <a href="#">create-repo</a> · <a href="#">deploy-daily</a> <span class="d">先自己用，再留在仓库里</span></li></ul>
+        <h2>关于这个站</h2>
+        <p>每天一个 Markdown 文件，文件名就是日期，里面固定五段：计划、完成、未完成、亮点、教训。</p>
+        <p>原始笔记放在 private/daily/，不入库也不进构建；只有我亲手提升的亮点才进 docs/daily/，变成公开的那一页。</p>
+        <p>没有账号、没有数据库、没有后端。内容在构建期内联，运行时零网络请求。</p>
+        <h2>怎么跑</h2>
+        <pre>pnpm install
+pnpm dev        # → http://localhost:4016/
+pnpm build      # → dist/（+ 404.html 兜底）
+git push        # 推 main，GitHub Pages 自己重建</pre>
+        <hr>
+        <div class="end"><span class="sample">示例</span>最后更新：2026-12-16 · 本页是示意排版，内容来自仓库公开记录。<br>用 Vite + React 写，静态部署在 GitHub Pages。<a href="#">回到顶部 ↑</a></div>
+      </div></div>` }
+    ]
+  });
+})();
+
+/* ── 08-diary.js ── */
+(function () {
+  const sec = (time, title, tag, tagCls, body) => `<div class="q8-sec"><div class="t"><span>${time}</span></div><div class="c"><h3>${title}<span class="tag ${tagCls}">${tag}</span></h3>${body}</div></div>`;
+
+  const s1 = sec('08:40', '计划', '示例', '', `<p>把 issue #17 的三份调研和重构规划过一遍；修掉 P0；把隐私模型定下来。</p><p class="note">这一段是示意；我真正的计划留在本地，不公开。</p>`);
+  const s2 = sec('14:30', '完成', '真实记录', 'real', `<p>评审完三份调研与规划，核对了规划与仓库现状的差距。</p><p>修掉 P0 阻塞：pnpm test 从 76 passed / 2 failed 变成 85 passed 全绿。</p><p>落地 stage 状态位：进 output 只翻字段，不迁文件。</p>`);
+  const s3 = sec('17:20', '未完成（顺延）', '示例', '', `<p>Landing Page 还在改；skills、playbook 的页面没落地。</p><p class="note">没做完的事不写太细。写细了，明天就不想碰了。</p>`);
+  const s4 = sec('21:10', '亮点（可分享）', '真实记录', 'real', `<div class="src">来自公开记录 docs/daily/2026-12-16.md</div>
+    <p>· 评审 issue #17 的三份调研报告与重构规划，核对了规划与仓库现状的差距。</p>
+    <p>· 定位并修掉 P0 阻塞：pnpm test 从 76 passed / 2 failed 转为 85 passed 全绿。</p>
+    <p>· 定下每日笔记的隐私模型：原始笔记留在 private/，只有提升后的亮点进入 docs/daily/。</p>
+    <p>· 落地 stage 状态位（inbox → action → output）：进 output 只翻字段，不迁文件。</p>
+    <p>· 加了隐私边界测试：任何 glob 放宽到 docs/ 之外都会让 CI 变红。</p>
+    <div class="stamp">已提升 → docs/daily/</div>`);
+  const s5 = sec('22:00', '教训', '示例', '', `<p>别把状态写进文件名。链接会断。</p><p>写测试是为了让自己以后别手滑。</p>`);
+
+  window.LP_FRAMES.push({
+    id: 'lp-p08', no: 'p08', name: '今日日记', en: 'Diary', mood: '手账日记 · 五段容器 · 真实与示例分标',
+    w: 1440, h: 1280, bg: '#262d40',
+    summary: '一页手账式的日记：日期、天气与五个小节（计划 / 完成 / 未完成 / 亮点 / 教训），左侧是示例时刻；「完成」与「亮点」标为真实记录并盖了「已提升」的章，其余标示例。',
+    layers: [
+      { id: 'q8-bg', name: '背景 · 夜色桌面', x: 0, y: 0, w: 1440, h: 1280, locked: true, html: `<div class="lp q8 q8-bg"></div>` },
+      { id: 'q8-page', name: '日记页', x: 260, y: 90, w: 920, h: 1030, html: `<div class="lp q8"><div class="q8-page">
+        <div class="hd"><span class="date">2026 年 12 月 16 日　星期三　晴 ☀</span><span class="pg">第 1 页 · 时刻为示例</span></div>
+        <div class="intro">今天也在写。写不完的，明天再说。</div>
+        ${s1}${s2}${s3}${s4}${s5}
+        <div class="q8-end">晚上 22:00，推送，页面重建。明天继续。</div>
+      </div></div>` },
+      { id: 'q8-foot', name: '底部说明', x: 260, y: 1150, w: 920, h: 60, html: `<div class="lp q8"><div class="q8-foot"><span class="sample">示例</span><p>日期、天气与时刻为示意；「完成」「亮点」两节来自仓库公开记录，其余为个人口吻的示意。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 09-stickers.js ── */
+(function () {
+  const arrow = `<svg class="q9-doodle" width="46" height="40" viewBox="0 0 46 40" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22 C 14 6, 24 34, 36 18"/><path d="M28 12 L38 17 L31 26"/></svg>`;
+  const squiggle = `<svg class="q9-doodle" width="70" height="56" viewBox="0 0 70 56" fill="none" stroke="#ff6b4a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40 C 16 14, 26 52, 36 26 S 56 10, 64 22"/><path d="M12 10 L14 20 L24 18" stroke="#1b1712"/><path d="M46 44 L48 52 L56 50" stroke="#1b1712"/></svg>`;
+
+  const stickers = [
+    ['private 不公开', 's1'], ['stage 只翻字段', 's2'], ['5 件作品', 's3'], ['3 个 Skills', 's4'],
+    ['85 tests 全绿', 's4'], ['0 后端', 's1'], ['1 份 Markdown', 's2'], ['每天一页', 's3']
+  ].map(([t, c], i) => {
+    const col = i % 4, row = Math.floor(i / 4);
+    return `<div class="q9-stk ${c}" style="left:${col * 320}px;top:${36 + row * 100}px;width:300px">${t}</div>`;
+  }).join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p09', no: 'p09', name: '贴纸与涂鸦', en: 'Stickers & Doodles', mood: '拼贴本 · 粗描边贴纸 · 涂鸦箭头',
+    w: 1440, h: 1400, bg: '#fff8e7',
+    summary: '一页拼贴本：左上一个大对话框写「我不喜欢注册，也不喜欢付费墙」，右边一枚「不注册 / 不订阅 / 不打卡」圆章，中间三句话气泡，下面八张贴纸，最后是「我的三条规矩」和「如果你也想做一个」。',
+    layers: [
+      { id: 'q9-bg', name: '背景 · 圆点奶油底', x: 0, y: 0, w: 1440, h: 1400, locked: true, html: `<div class="lp q9 q9-bg"></div>` },
+      { id: 'q9-hero', name: '开头 · 大对话框与圆章', x: 80, y: 70, w: 1280, h: 300, html: `<div class="lp q9">
+        <div class="q9-bub" style="left:0;top:0;width:780px;height:250px;background:#fffdf8">
+          <div class="kick">STICKERS / 给同路人的几句实话</div>
+          <h1>我不喜欢注册，<br>也不喜欢付费墙。</h1>
+          <div class="sub">所以这个站两样都没有。</div>
+        </div>
+        ${squiggle.replace('class="q9-doodle"', 'class="q9-doodle" style="left:800px;top:120px"')}
+        <div class="q9-badge" style="left:880px;top:0;width:300px;height:300px">
+          <b>不注册</b><b>不订阅</b><b>不打卡</b><span>NO SIGN-UP · NO PAYWALL</span>
+        </div>
+      </div>` },
+      { id: 'q9-talks', name: '三句话气泡', x: 80, y: 420, w: 1280, h: 190, html: `<div class="lp q9">
+        <div class="q9-talk y" style="left:0;top:0;width:380px;height:150px"><p>写不出来的时候，至少有五个问题接着我。</p><div class="lb">01 / 五个问题</div></div>
+        ${arrow.replace('class="q9-doodle"', 'class="q9-doodle" style="left:390px;top:56px"')}
+        <div class="q9-talk t" style="left:440px;top:10px;width:380px;height:150px"><p>原始笔记不公开。只有我挑的亮点才出门。</p><div class="lb">02 / 那条线</div></div>
+        ${arrow.replace('class="q9-doodle"', 'class="q9-doodle" style="left:830px;top:64px"')}
+        <div class="q9-talk c" style="left:880px;top:0;width:400px;height:150px"><p>想法只翻字段，不搬文件。链接一个都没断。</p><div class="lb">03 / stage</div></div>
+      </div>` },
+      { id: 'q9-sheet', name: '八张贴纸', x: 80, y: 660, w: 1280, h: 240, html: `<div class="lp q9"><div class="q9-sheet" style="position:relative;height:100%">
+        <div class="st">STICKER SHEET / 随手贴的</div>
+        ${stickers}
+      </div></div>` },
+      { id: 'q9-rules', name: '我的三条规矩', x: 80, y: 950, w: 620, h: 290, html: `<div class="lp q9"><div class="q9-rules">
+        <h3>我的三条规矩</h3>
+        <ol>
+          <li><i>1</i><span>先解决自己的问题，再考虑分享。</span></li>
+          <li><i>2</i><span>写完比写好看重要。</span></li>
+          <li><i>3</i><span>公开的只有我挑的那段。</span></li>
+        </ol>
+        <div class="end">写给同路人，也写给自己。</div>
+      </div></div>` },
+      { id: 'q9-how', name: '如果你也想做一个', x: 740, y: 950, w: 620, h: 290, html: `<div class="lp q9"><div class="q9-how">
+        <h3>如果你也想做一个</h3>
+        <div class="steps">
+          <span><i>1</i>clone</span><span><i>2</i>pnpm install</span><span><i>3</i>pnpm dev</span><span><i>4</i>localhost:4016</span>
+        </div>
+        <div class="note">仓库里没写 license，动手前先看 README。<br>四步之后，浏览器里就是它了。</div>
+      </div></div>` },
+      { id: 'q9-foot', name: '底部说明', x: 80, y: 1280, w: 1280, h: 60, html: `<div class="lp q9"><div class="q9-foot"><span class="sample">示例</span><p>气泡、贴纸与规矩为个人口吻的示意；作品、Skills、测试数字与命令来自仓库公开记录。</p></div></div>` }
+    ]
+  });
+})();
+
+/* ── 10-manual.js ── */
+(function () {
+  const sec = (no, title, body, aside) => `<div class="q10-sec"><div class="sh"><span class="no">${no}</span><h3>${title}</h3></div>${body}${aside ? `<div class="q10-aside"><b>旁白</b>${aside}</div>` : ''}</div>`;
+
+  const left = [
+    sec('01', '这是什么', '<p>一个先解决自己问题的每日工作台。一份 Markdown，串起 Daily、Ideas、Writing、Collections 和 Skills。</p>', '它不是产品，没有定价页，也没有「升级」按钮。'),
+    sec('02', '每天怎么用', '<p>一个日期一个文件，固定五段：计划 / 完成 / 未完成（顺延）/ 亮点（可分享）/ 教训。</p>', '写不出来的时候，至少有五个问题接着我。'),
+    sec('03', '那条线', '<p>private/daily/ 放原始笔记（gitignore，不入库、不进构建）；docs/daily/ 放提升后的亮点。</p>', '这条线我不敢越。越了，写东西的手会软。'),
+    sec('04', '想法怎么走', '<p>Inbox → Action → Output。状态写在 frontmatter 的 stage 字段；进 output 只翻字段，不迁文件。</p>', '以前写进文件名，链接断过一次。'),
+    sec('05', '作品与笔记', '<p>5 件作品、6 篇笔记。作品 tags 与笔记 tags 取交集，自动显示「n 篇相关笔记」。</p>', '')
+  ].join('');
+
+  const right = [
+    sec('06', '三个 Skills', '<p>daily-collections / create-repo / deploy-daily。都是先自己用，再留在仓库里。</p>', '目录名和 skill 名不完全一样，别搞混。'),
+    sec('07', '怎么跑起来', '<p>需要 Node、pnpm 与 git，没有别的服务要开通。</p><div class="q10-code">pnpm install\npnpm dev     → http://localhost:4016/\npnpm build   → dist/（+ 404.html）\ngit push     → 推 main，Pages 自己重建</div>', '仓库里没写 license，动手前先看 README。'),
+    sec('08', '我踩过的坑', '<p>封面图全塞进仓库 → 仓库变大；现在不放封面就自动生成程序化封面。</p><p>想在页面里查数据 → 得有后端；现在构建期内联，运行时零请求。</p>', ''),
+    sec('09', '还没做的', '<p>/skills 页面、/playbook 页面、Landing Page 定稿。</p>', '不急。先把今天那一页写完。'),
+    '<div class="q10-end">它不完美，但它每天都在。<span>—— PatPark · 2026-12-16</span></div>'
+  ].join('');
+
+  window.LP_FRAMES.push({
+    id: 'lp-p10', no: 'p10', name: '使用说明', en: 'A Friendly Manual', mood: '打字机等宽 · 手册小报 · 旁白框',
+    w: 1440, h: 1230, bg: '#f3efe4',
+    summary: '一份打字机排版的手册：双线报头之后分两栏九节，每节正文之后挂一个虚线「旁白」框写自己的话；第七节是黑底命令块，最后一格写着「它不完美，但它每天都在」。',
+    layers: [
+      { id: 'q10-bg', name: '背景 · 横纹纸', x: 0, y: 0, w: 1440, h: 1230, locked: true, html: `<div class="lp q10 q10-bg"></div>` },
+      { id: 'q10-mast', name: '报头', x: 80, y: 70, w: 1280, h: 180, html: `<div class="lp q10"><div class="q10-mast">
+        <div class="l"><b>使用说明</b><span>写给同路人的一份手册 · 2026-12-16</span></div>
+        <div class="r">INNATE DAILY<br>A FRIENDLY MANUAL<br><b>口吻为示例</b> · 事实来自仓库</div>
+      </div></div>` },
+      { id: 'q10-body', name: '正文两栏九节', x: 80, y: 290, w: 1280, h: 790, html: `<div class="lp q10"><div class="q10-body"><div class="q10-col">${left}</div><div class="q10-col">${right}</div></div></div>` },
+      { id: 'q10-foot', name: '底部说明', x: 80, y: 1110, w: 1280, h: 60, html: `<div class="lp q10"><div class="q10-foot"><span class="sample">示例</span><p>手册的语气与旁白为示意；目录、命令、作品、Skills 与测试数字来自仓库公开记录。</p></div></div>` }
+    ]
+  });
+})();
+
+</script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const clean = params.get('clean') === '1';
+  const singleFrame = params.get('frame');
+  const STORE_KEY = 'daily-landing-personal-canvas-v1';
+  const GAP_X = 110;
+  const GAP_Y = 120;
+  const PAD_X = 90;
+  const PAD_TOP = 110;
+  const copyFrames = (src) => src.map((f) => ({ ...f, layers: f.layers.map((l) => ({ ...l })) }));
+  let data = copyFrames(window.LP_FRAMES || []);
+  let saved = null;
+  if (!clean) {
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { saved = null; }
+    if (saved && Array.isArray(saved.frames) && saved.frames.length === data.length &&
+        saved.frames.every((f, i) => f.id === data[i].id && Array.isArray(f.layers))) {
+      data = saved.frames;
+    }
+  }
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let activeFrameId = data[0]?.id || null;
+  let selected = null; // { frameId, layerId }
+  let zoom = 0.42;
+  let panX = 0;
+  let panY = 0;
+  let editingEl = null;
+  let layout = {};
+
+  function computeLayout() {
+    layout = {};
+    const cols = [PAD_TOP, PAD_TOP];
+    const colX = [PAD_X, PAD_X + 1440 + GAP_X];
+    data.forEach((frame) => {
+      const col = cols[0] <= cols[1] ? 0 : 1;
+      const left = colX[col];
+      const top = cols[col];
+      layout[frame.id] = { left, top, col };
+      cols[col] = top + frame.h + GAP_Y;
+    });
+    const maxRight = Math.max(...data.map((f) => layout[f.id].left + f.w), 0);
+    const maxBottom = Math.max(...data.map((f) => layout[f.id].top + f.h), 0);
+    layout._bounds = { left: PAD_X, top: PAD_TOP - 64, right: maxRight, bottom: maxBottom };
+  }
+
+  function layerEl(frameId, layerId) {
+    return document.querySelector(`.canvas-frame[data-frame-id="${frameId}"] .layer[data-layer-id="${layerId}"]`);
+  }
+  function frameObj(frameId) { return data.find((f) => f.id === frameId); }
+  function layerObj(frameId, layerId) { return frameObj(frameId)?.layers.find((l) => l.id === layerId); }
+
+  function renderFrame(frame, index, left, top, isClean) {
+    const wrap = document.createElement('div');
+    wrap.className = 'canvas-frame-wrap' + (!isClean && frame.id === activeFrameId ? ' active' : '');
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
+    wrap.style.width = frame.w + 'px';
+    wrap.style.height = frame.h + 'px';
+    wrap.dataset.frameId = frame.id;
+    const layersHTML = frame.layers.map((layer) => {
+      const lockedClass = layer.locked ? ' locked' : '';
+      return `<div class="layer${lockedClass}" data-layer-id="${layer.id}" data-frame-id="${frame.id}" style="left:${layer.x}px;top:${layer.y}px;width:${layer.w}px;height:${layer.h}px"><div class="layer-inner">${layer.html}</div></div>`;
+    }).join('');
+    const label = isClean ? '' : `<div class="canvas-frame-label"><b>${String(index + 1).padStart(2, '0')} · ${frame.name}</b><span>${frame.en} · ${frame.mood}</span><em>${frame.w} × ${frame.h}</em></div>`;
+    wrap.innerHTML = `${label}<div class="canvas-frame${isClean ? ' clean' : ''}" data-frame-id="${frame.id}" style="width:${frame.w}px;height:${frame.h}px;background:${frame.bg || '#fff'}">${layersHTML}</div>`;
+    return wrap;
+  }
+
+  function setupCleanFrame() {
+    document.body.className = 'clean-mode';
+    const frame = frameObj(singleFrame) || data[0];
+    document.body.innerHTML = `<div id="clean-host" style="width:${frame.w}px;height:${frame.h}px;background:${frame.bg || '#fff'}"></div>`;
+    const host = $('#clean-host');
+    host.appendChild(renderFrame(frame, data.indexOf(frame), 0, 0, true));
+    document.title = `${frame.name} · ${frame.en}`;
+  }
+
+  function buildShell() {
+    computeLayout();
+    const nav = data.map((f, i) => `<button class="frame-item${f.id === activeFrameId ? ' active' : ''}" data-focus-frame="${f.id}" type="button">
+      <span class="frame-num">${String(i + 1).padStart(2, '0')}</span>
+      <span class="frame-meta"><strong>${f.name}</strong><span>${f.en} · ${f.mood}</span><em>${f.w} × ${f.h}</em></span>
+    </button>`).join('');
+    document.body.className = 'canvas-shell';
+    document.body.innerHTML = `
+      <header class="canvas-topbar">
+        <div class="brand"><span class="brand-mark">D</span><span>Daily 个人化原型画布</span><span class="doc-name">10 个个人口吻示范 · 可编辑单文件</span></div>
+        <span class="autosave-pill" id="autosave-pill">已就绪 · 自动保存</span>
+        <div class="spacer"></div>
+        <button class="tb-btn" id="btn-fit" type="button">适应全览</button>
+        <button class="tb-btn" id="btn-prev" type="button">上一张</button>
+        <button class="tb-btn" id="btn-next" type="button">下一张</button>
+        <button class="tb-btn" id="btn-zoom-out" type="button">−</button>
+        <span class="canvas-zoom" id="zoom-label">42%</span>
+        <button class="tb-btn" id="btn-zoom-in" type="button">＋</button>
+        <button class="tb-btn" id="btn-export" type="button">导出 JSON</button>
+        <button class="tb-btn primary" id="btn-reset" type="button">恢复原始</button>
+      </header>
+      <div class="canvas-body">
+        <aside class="canvas-sidebar">
+          <div class="side-head"><h2>10 个个人化示范 · 可编辑画布</h2><p>点击左侧切换画板；单击图层选中并拖动，双击直接改字。内容与位置自动保存在本机浏览器。</p></div>
+          <div class="frame-list" id="frame-list">${nav}</div>
+          <div class="side-foot"><b>文案依据</b>：Innate Daily 真实仓库内容（6 篇已发布、5 个作品、3 个 Skills、85 tests passed）。带「示例」标记的为示意或占位。</div>
+        </aside>
+        <main class="canvas-viewport" id="viewport">
+          <div class="canvas-world" id="world"></div>
+          <div class="canvas-hint">空白处拖动平移 · ⌘/Ctrl + 滚轮缩放 · 普通滚轮上下浏览 · 双击图层改字</div>
+        </main>
+        <aside class="canvas-props">
+          <div class="props-head"><h2>属性与图层</h2><p>每个区块都是独立图层，可改字、挪位、复制、锁定或删除。</p></div>
+          <div class="props-scroll" id="props-scroll"></div>
+        </aside>
+      </div>`;
+    drawWorld();
+    wireShell();
+    selectLayer(null);
+  }
+
+  function drawWorld() {
+    const world = $('#world');
+    if (!world) return;
+    world.innerHTML = '';
+    computeLayout();
+    data.forEach((frame, i) => {
+      const pos = layout[frame.id];
+      world.appendChild(renderFrame(frame, i, pos.left, pos.top, false));
+    });
+    applyTransform();
+    $$('.canvas-frame', world).forEach(bindFrameEvents);
+  }
+
+  function applyTransform() {
+    const world = $('#world');
+    if (!world) return;
+    world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    const zl = $('#zoom-label');
+    if (zl) zl.textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function fitAll() {
+    const vp = $('#viewport');
+    if (!vp) return;
+    const b = layout._bounds;
+    const bw = b.right - b.left, bh = b.bottom - b.top;
+    const vw = vp.clientWidth, vh = vp.clientHeight;
+    zoom = clamp(Math.min((vw - 70) / bw, (vh - 76) / bh), 0.028, 0.5);
+    panX = (vw - bw * zoom) / 2 - b.left * zoom;
+    panY = 44 - b.top * zoom;
+    applyTransform();
+  }
+
+  function focusFrame(frameId) {
+    const frame = frameObj(frameId);
+    if (!frame) return;
+    activeFrameId = frameId;
+    $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === frameId));
+    $$('.canvas-frame-wrap').forEach((w) => w.classList.toggle('active', w.dataset.frameId === frameId));
+    const vp = $('#viewport');
+    if (!vp) return;
+    zoom = clamp((vp.clientWidth - 68) / frame.w, 0.24, 0.62);
+    const pos = layout[frameId] || { left: 0, top: 0 };
+    panX = (vp.clientWidth - frame.w * zoom) / 2 - pos.left * zoom;
+    panY = 74 - pos.top * zoom;
+    applyTransform();
+    if (!selected) renderProps();
+  }
+
+  function flashSaved() {
+    const pill = $('#autosave-pill');
+    const st = $('#status-line');
+    const now = new Date();
+    const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (pill) {
+      pill.textContent = `已自动保存 ${t}`;
+      pill.classList.remove('saving');
+      clearTimeout(flashSaved._pill);
+      flashSaved._pill = setTimeout(() => { pill.textContent = '本地自动保存已开启'; }, 2200);
+    }
+    if (st) {
+      st.textContent = `已保存到本机 localStorage · ${t}`;
+      clearTimeout(flashSaved._st);
+      flashSaved._st = setTimeout(() => { if (st.isConnected) st.textContent = ''; }, 1800);
+    }
+  }
+
+  function saveData() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), frames: data })); } catch (e) {}
+    flashSaved();
+  }
+
+  function selectLayer(target) {
+    selected = target;
+    $$('.layer.selected').forEach((el) => el.classList.remove('selected'));
+    if (target) {
+      const el = layerEl(target.frameId, target.layerId);
+      if (el) el.classList.add('selected');
+      if (target.frameId !== activeFrameId) {
+        activeFrameId = target.frameId;
+        $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === activeFrameId));
+        $$('.canvas-frame-wrap').forEach((w) => w.classList.toggle('active', w.dataset.frameId === activeFrameId));
+      }
+    }
+    renderProps();
+  }
+
+  function renderProps() {
+    const box = $('#props-scroll');
+    if (!box) return;
+    const frame = frameObj(activeFrameId);
+    if (!selected) {
+      box.innerHTML = `<div class="prop-empty">当前画板：<b>${frame.name}</b>（${frame.en}）<br>${frame.summary}<br><br>单击任意图层查看坐标与尺寸；双击图层即可直接改字。</div>
+        <div class="prop-group" style="margin-top:12px"><label>当前画板</label><input type="text" value="${escapeAttr(frame.name)} · ${frame.en}（${frame.w}×${frame.h}）" readonly></div>
+        <div class="prop-group"><label>气质</label><input type="text" value="${escapeAttr(frame.mood)}" readonly></div>
+        <div class="status-line" id="status-line"></div>
+        <div class="props-tip"><b>编辑方式</b><br>· 单击图层选中，拖动移动<br>· 双击进入文字编辑，<kbd>Esc</kbd> 或点空白退出<br>· 选中后 <kbd>Delete</kbd> 删除，方向键微调 1px<br>· <kbd>Shift</kbd> + 方向键微调 10px<br>· 修改自动写入 localStorage，刷新不丢<br>· 右上角可导出 JSON 或恢复原始</div>`;
+      return;
+    }
+    const layer = layerObj(selected.frameId, selected.layerId);
+    if (!layer) { selected = null; renderProps(); return; }
+    box.innerHTML = `
+      <div class="status-line" id="status-line"></div>
+      <div class="prop-group"><label>图层名称</label><input type="text" id="p-name" value="${escapeAttr(layer.name)}"></div>
+      <div class="prop-group"><label>所在画板</label><input type="text" value="${escapeAttr(frameObj(selected.frameId).name)}" readonly></div>
+      <div class="prop-grid">
+        <div class="prop-group"><label>X</label><input type="number" id="p-x" value="${Math.round(layer.x)}"></div>
+        <div class="prop-group"><label>Y</label><input type="number" id="p-y" value="${Math.round(layer.y)}"></div>
+        <div class="prop-group"><label>宽 W</label><input type="number" id="p-w" value="${Math.round(layer.w)}"></div>
+        <div class="prop-group"><label>高 H</label><input type="number" id="p-h" value="${Math.round(layer.h)}"></div>
+      </div>
+      <div class="prop-actions">
+        <button class="prop-btn" id="p-dup" type="button">复制图层</button>
+        <button class="prop-btn danger" id="p-del" type="button">删除图层</button>
+        <button class="prop-btn" id="p-front" type="button">移到最上层</button>
+        <button class="prop-btn" id="p-back" type="button">移到底层</button>
+        <button class="prop-btn" id="p-lock" type="button">${layer.locked ? '解锁图层' : '锁定图层'}</button>
+        <button class="prop-btn" id="p-done" type="button">完成选择</button>
+      </div>
+      <div class="props-tip"><b>提示</b><br>双击该图层可以直接改字；拖动图层可调整位置；修改自动保存在当前浏览器。<br><br>图层 ID：<span style="font-family:Menlo,monospace">${layer.id}</span></div>`;
+    wirePropInputs();
+  }
+
+  function wirePropInputs() {
+    if (!selected) return;
+    const layer = layerObj(selected.frameId, selected.layerId);
+    const el = layerEl(selected.frameId, selected.layerId);
+    if (!layer || !el) return;
+    const apply = () => {
+      el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+      el.style.width = layer.w + 'px'; el.style.height = layer.h + 'px';
+    };
+    const bindNum = (id, key) => {
+      const input = $(id); if (!input) return;
+      input.addEventListener('change', () => {
+        const v = Math.round(Number(input.value) || 0);
+        layer[key] = v; apply(); saveData();
+      });
+    };
+    bindNum('#p-x', 'x'); bindNum('#p-y', 'y'); bindNum('#p-w', 'w'); bindNum('#p-h', 'h');
+    const name = $('#p-name');
+    if (name) name.addEventListener('change', () => { layer.name = name.value || '未命名图层'; saveData(); });
+    $('#p-dup')?.addEventListener('click', () => {
+      const copy = { ...layer, id: layer.id + '-copy-' + Math.random().toString(36).slice(2, 6), name: layer.name + ' 副本', x: layer.x + 24, y: layer.y + 24, locked: false };
+      const idx = frameObj(selected.frameId).layers.findIndex((l) => l.id === layer.id);
+      frameObj(selected.frameId).layers.splice(idx + 1, 0, copy);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: copy.id });
+    });
+    $('#p-del')?.addEventListener('click', () => {
+      if (layer.locked) { alert('该图层已锁定，请先解锁再删除。'); return; }
+      const fr = frameObj(selected.frameId);
+      fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+      redrawFrame(selected.frameId); saveData(); selectLayer(null);
+    });
+    $('#p-front')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      fr.layers.push(fr.layers.splice(idx, 1)[0]);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-back')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      if (idx > 0) {
+        const target = fr.layers[0].locked ? 1 : 0;
+        const [item] = fr.layers.splice(idx, 1);
+        fr.layers.splice(target, 0, item);
+      }
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-lock')?.addEventListener('click', () => {
+      layer.locked = !layer.locked;
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-done')?.addEventListener('click', () => selectLayer(null));
+  }
+
+  function redrawFrame(frameId) {
+    const wrap = document.querySelector(`.canvas-frame-wrap[data-frame-id="${frameId}"]`);
+    if (!wrap) return;
+    const frame = frameObj(frameId);
+    const idx = data.indexOf(frame);
+    const pos = layout[frameId];
+    if (editingEl) editingEl = null;
+    const fresh = renderFrame(frame, idx, pos.left, pos.top, false);
+    if (frame.id === activeFrameId) fresh.classList.add('active');
+    wrap.replaceWith(fresh);
+    bindFrameEvents(fresh.querySelector('.canvas-frame'));
+    if (selected && selected.frameId === frameId) {
+      const el = layerEl(frameId, selected.layerId);
+      if (el) el.classList.add('selected');
+    }
+  }
+
+  function bindFrameEvents(frameEl) {
+    if (!frameEl) return;
+    $$('.layer', frameEl).forEach((el) => {
+      const frameId = el.dataset.frameId, layerId = el.dataset.layerId;
+      el.addEventListener('pointerdown', (ev) => {
+        if (clean || ev.button !== 0) return;
+        const layer = layerObj(frameId, layerId);
+        if (!layer || layer.locked) return;
+        if (el.classList.contains('editing')) return;
+        ev.stopPropagation();
+        selectLayer({ frameId, layerId });
+        const startX = ev.clientX, startY = ev.clientY, ox = layer.x, oy = layer.y;
+        el.setPointerCapture(ev.pointerId);
+        let moved = false;
+        const move = (e) => {
+          const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
+          if (!moved && Math.hypot(dx, dy) < 2.5) return;
+          moved = true;
+          layer.x = Math.round(ox + dx); layer.y = Math.round(oy + dy);
+          el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+          const px = $('#p-x'), py = $('#p-y'); if (px) px.value = layer.x; if (py) py.value = layer.y;
+        };
+        const up = () => {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          if (moved) saveData();
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      });
+      el.addEventListener('dblclick', (ev) => {
+        if (clean) return;
+        ev.stopPropagation();
+        const layer = layerObj(frameId, layerId);
+        if (!layer || layer.locked) return;
+        selectLayer({ frameId, layerId });
+        enterEdit(el, layer);
+      });
+    });
+  }
+
+  function enterEdit(el, layer) {
+    if (editingEl) exitEdit();
+    editingEl = el;
+    el.classList.add('editing');
+    const inner = el.querySelector('.layer-inner');
+    if (!inner) return;
+    inner.setAttribute('contenteditable', 'true');
+    inner.focus();
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(inner);
+    sel.removeAllRanges(); sel.addRange(range);
+    const finish = () => {
+      if (!editingEl || editingEl !== el) return;
+      inner.removeAttribute('contenteditable');
+      el.classList.remove('editing');
+      layer.html = inner.innerHTML;
+      editingEl = null;
+      saveData();
+      renderProps();
+    };
+    inner.addEventListener('blur', finish, { once: true });
+    inner.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); inner.blur(); }
+      e.stopPropagation();
+    });
+    el._finishEdit = finish;
+  }
+  function exitEdit() {
+    if (editingEl && editingEl._finishEdit) editingEl._finishEdit();
+    editingEl = null;
+  }
+
+  function wireShell() {
+    const vp = $('#viewport');
+    $('#frame-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-focus-frame]');
+      if (btn) { exitEdit(); selectLayer(null); focusFrame(btn.dataset.focusFrame); }
+    });
+    $('#btn-fit')?.addEventListener('click', () => { exitEdit(); selectLayer(null); fitAll(); });
+    const zoomAroundCenter = (factor) => {
+      const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+      const old = zoom;
+      zoom = clamp(zoom * factor, 0.03, 1.4);
+      panX = cx - (cx - panX) * (zoom / old);
+      panY = cy - (cy - panY) * (zoom / old);
+      applyTransform();
+    };
+    $('#btn-zoom-in')?.addEventListener('click', () => zoomAroundCenter(1.18));
+    $('#btn-zoom-out')?.addEventListener('click', () => zoomAroundCenter(1 / 1.18));
+    const stepFrame = (dir) => {
+      const idx = data.findIndex((f) => f.id === activeFrameId);
+      const next = (idx + dir + data.length) % data.length;
+      exitEdit(); selectLayer(null); focusFrame(data[next].id);
+    };
+    $('#btn-prev')?.addEventListener('click', () => stepFrame(-1));
+    $('#btn-next')?.addEventListener('click', () => stepFrame(1));
+    $('#btn-export')?.addEventListener('click', () => {
+      exitEdit();
+      const blob = new Blob([JSON.stringify({ v: 1, app: 'daily-landing-canvas', exportedAt: new Date().toISOString(), frames: data }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daily-landing-personal-canvas.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+    });
+    $('#btn-reset')?.addEventListener('click', () => {
+      if (!confirm('恢复为最初的原型画布？本机保存的修改会被清除。')) return;
+      localStorage.removeItem(STORE_KEY);
+      location.reload();
+    });
+
+    let panning = false, sx = 0, sy = 0, px = 0, py = 0;
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.layer') || e.target.closest('.canvas-frame-label')) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      panning = true; sx = e.clientX; sy = e.clientY; px = panX; py = panY;
+      vp.classList.add('panning'); vp.setPointerCapture(e.pointerId);
+      if (selected) selectLayer(null);
+    });
+    vp.addEventListener('pointermove', (e) => {
+      if (!panning) return;
+      panX = px + (e.clientX - sx); panY = py + (e.clientY - sy); applyTransform();
+    });
+    const endPan = () => { panning = false; vp.classList.remove('panning'); };
+    vp.addEventListener('pointerup', endPan);
+    vp.addEventListener('pointercancel', endPan);
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const rect = vp.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const old = zoom;
+        zoom = clamp(zoom * (e.deltaY < 0 ? 1.08 : 0.93), 0.03, 1.4);
+        panX = mx - (mx - panX) * (zoom / old);
+        panY = my - (my - panY) * (zoom / old);
+      } else {
+        panX -= e.deltaX;
+        panY -= e.deltaY;
+      }
+      applyTransform();
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      const t = e.target;
+      const tag = (t.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || t.isContentEditable) return;
+      if (e.key === 'Escape') { exitEdit(); selectLayer(null); return; }
+      if (!selected) return;
+      const layer = layerObj(selected.frameId, selected.layerId);
+      if (!layer) return;
+      const el = layerEl(selected.frameId, selected.layerId);
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (layer.locked) return;
+        e.preventDefault();
+        const fr = frameObj(selected.frameId);
+        fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+        redrawFrame(selected.frameId); saveData(); selectLayer(null);
+      } else if (e.key.startsWith('Arrow') && !layer.locked) {
+        e.preventDefault();
+        const d = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowLeft') layer.x -= d;
+        if (e.key === 'ArrowRight') layer.x += d;
+        if (e.key === 'ArrowUp') layer.y -= d;
+        if (e.key === 'ArrowDown') layer.y += d;
+        el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+        const px2 = $('#p-x'), py2 = $('#p-y'); if (px2) px2.value = layer.x; if (py2) py2.value = layer.y;
+        saveData();
+      }
+    });
+  }
+
+  function escapeAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+  if (!data.length) {
+    document.body.innerHTML = '<p style="font:14px sans-serif;padding:24px">没有可显示的画板。</p>';
+    return;
+  }
+  if (clean) {
+    setupCleanFrame();
+  } else {
+    buildShell();
+    requestAnimationFrame(() => { focusFrame(activeFrameId); });
+  }
+})();
+
+</script>
+</body>
+</html>

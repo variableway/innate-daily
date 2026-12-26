@@ -1,0 +1,2502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira 原型画布 · 第二轮 10 个新分格</title>
+<style>
+/* Editable prototype canvas shell */
+:root {
+  --shell-bg: #e9e7e2;
+  --panel: #fbfaf7;
+  --line: #d8d4cb;
+  --ink: #1d1c19;
+  --muted: #78736a;
+  --accent: #2f5373;
+  --accent-soft: #e7eef4;
+  --danger: #a8473d;
+}
+html, body { height: 100%; }
+body.canvas-shell {
+  margin: 0;
+  overflow: hidden;
+  background: var(--shell-bg);
+  color: var(--ink);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; }
+.canvas-topbar {
+  position: fixed; inset: 0 0 auto 0; height: 52px; z-index: 30;
+  display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  background: #1f1e1b; color: #f5f2ea; border-bottom: 1px solid #34312b;
+}
+.canvas-topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.canvas-topbar .brand-mark { width: 26px; height: 26px; border-radius: 8px; background: #f0c36a; color: #241f16; display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+.canvas-topbar .doc-name { font-size: 13px; color: #cfc9bc; font-weight: 400; }
+.canvas-topbar .spacer { flex: 1; }
+.tb-btn {
+  height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid #454137;
+  background: #2b2924; color: #efeae0; font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.tb-btn:hover { background: #38352e; }
+.tb-btn.primary { background: #f0c36a; color: #241f16; border-color: #f0c36a; font-weight: 600; }
+.tb-btn.primary:hover { background: #f6ce80; }
+.tb-btn:disabled { opacity: .45; cursor: default; }
+.canvas-zoom { font-size: 12px; color: #cfc9bc; min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.canvas-body { position: fixed; inset: 52px 0 0 0; display: flex; }
+.canvas-sidebar {
+  width: 224px; flex: 0 0 224px; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.side-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.side-head h2 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+.side-head p { margin: 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+.frame-list { flex: 1; overflow-y: auto; padding: 8px; }
+.frame-item {
+  width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left;
+  padding: 9px 8px; margin-bottom: 4px; border-radius: 8px; border: 1px solid transparent;
+  background: transparent; cursor: pointer; color: inherit;
+}
+.frame-item:hover { background: #f1eee7; }
+.frame-item.active { background: var(--accent-soft); border-color: #c9d8e5; }
+.frame-num { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; color: var(--muted); padding-top: 2px; width: 38px; flex: 0 0 38px; }
+.frame-item.active .frame-num { color: var(--accent); }
+.frame-meta { min-width: 0; }
+.frame-meta strong { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.frame-meta span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+.side-foot { padding: 10px 12px; border-top: 1px solid var(--line); font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+
+.canvas-viewport { flex: 1; position: relative; overflow: hidden; background: #e6e3dc; cursor: grab; }
+.canvas-viewport.panning { cursor: grabbing; }
+.canvas-viewport::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(#c9c5bb 1px, transparent 1.2px); background-size: 22px 22px; opacity: .55;
+}
+.canvas-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.canvas-frame-wrap { position: absolute; width: 1440px; height: 960px; }
+.canvas-frame-label {
+  position: absolute; left: 0; top: -46px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+  color: #3b3831; user-select: none;
+}
+.canvas-frame-label b { font-size: 24px; font-weight: 700; letter-spacing: .01em; }
+.canvas-frame-label span { font-size: 16px; color: #6f6a60; }
+.canvas-frame {
+  position: relative; width: 1440px; height: 960px; overflow: hidden; background: #fff;
+  box-shadow: 0 18px 50px rgba(31, 28, 22, .18), 0 0 0 1px rgba(31, 28, 22, .08);
+  cursor: default;
+}
+.canvas-frame-wrap.active .canvas-frame { box-shadow: 0 20px 60px rgba(31, 28, 22, .24), 0 0 0 2px #2f5373; }
+.layer { position: absolute; overflow: visible; }
+.layer > .layer-inner { width: 100%; height: 100%; }
+.canvas-frame:not(.clean) .layer:hover { outline: 1px dashed rgba(47, 83, 115, .55); outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.selected { outline: 2px solid #2f5373; outline-offset: 2px; }
+.canvas-frame:not(.clean) .layer.locked { cursor: default; }
+.canvas-frame:not(.clean) .layer.editing { outline: 2px solid #d95d39; outline-offset: 2px; cursor: text; }
+.canvas-frame:not(.clean) .layer.editing > .layer-inner { user-select: text; }
+.canvas-frame.clean .layer { outline: none !important; }
+.canvas-frame .layer.locked { pointer-events: none; }
+
+.canvas-props {
+  width: 264px; flex: 0 0 264px; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.props-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.props-head h2 { margin: 0 0 4px; font-size: 13px; }
+.props-head p { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.55; }
+.props-scroll { flex: 1; overflow-y: auto; padding: 12px 14px 16px; }
+.prop-empty { font-size: 11.5px; line-height: 1.7; color: var(--muted); background: #f2efe8; border: 1px solid #e3ded4; border-radius: 8px; padding: 10px 11px; }
+.prop-group { margin-bottom: 14px; }
+.prop-group label { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 5px; }
+.prop-group input[type="text"], .prop-group input[type="number"] {
+  width: 100%; height: 32px; border: 1px solid #d4cfc5; border-radius: 6px; background: #fff; padding: 0 9px;
+  font-size: 12px; color: var(--ink); outline: none;
+}
+.prop-group input:focus { border-color: #7d9bb5; box-shadow: 0 0 0 2px #e2ebf3; }
+.prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.prop-btn { height: 32px; border-radius: 6px; border: 1px solid #d4cfc5; background: #fff; font-size: 12px; cursor: pointer; color: var(--ink); }
+.prop-btn:hover { background: #f4f1ea; }
+.prop-btn.danger { color: var(--danger); border-color: #e3c5c1; }
+.prop-btn.wide { grid-column: 1 / -1; }
+.props-tip { border-top: 1px solid var(--line); padding-top: 12px; font-size: 10.5px; line-height: 1.65; color: var(--muted); }
+.props-tip kbd { display: inline-block; padding: 0 4px; border: 1px solid #cfc9bd; border-bottom-width: 2px; border-radius: 4px; background: #fff; font-family: inherit; font-size: 10px; color: #4a463f; }
+.status-line { font-size: 10.5px; color: #6d8a78; padding: 0 2px 8px; min-height: 18px; }
+.canvas-hint {
+  position: absolute; left: 16px; bottom: 14px; z-index: 5; padding: 7px 11px; border-radius: 8px;
+  background: rgba(31, 30, 27, .82); color: #f1ede4; font-size: 11px; pointer-events: none; backdrop-filter: blur(6px);
+}
+
+/* Clean export mode */
+body.clean-mode { background: #fff; overflow: hidden; }
+body.clean-mode .canvas-topbar, body.clean-mode .canvas-sidebar, body.clean-mode .canvas-props,
+body.clean-mode .canvas-hint, body.clean-mode .canvas-frame-label { display: none !important; }
+body.clean-mode .canvas-body { position: static; display: block; }
+body.clean-mode .canvas-viewport { position: static; width: 1440px; height: 960px; overflow: hidden; background: #fff; cursor: default; }
+body.clean-mode .canvas-viewport::before { display: none; }
+body.clean-mode .canvas-world { transform: none !important; }
+body.clean-mode .canvas-frame-wrap { left: 0 !important; top: 0 !important; }
+body.clean-mode .canvas-frame { box-shadow: none !important; outline: none !important; }
+body.clean-mode .layer { pointer-events: none !important; }
+
+/* Candidate gallery */
+body.gallery-shell { margin: 0; background: #e9e6df; color: #1d1c19; font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+.gallery-head { max-width: 1280px; margin: 0 auto; padding: 34px 28px 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.gallery-head .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #7b756b; margin: 0 0 8px; }
+.gallery-head h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+.gallery-head p { margin: 8px 0 0; font-size: 12.5px; color: #6f6a61; line-height: 1.6; max-width: 720px; }
+.gallery-head a { font-size: 12px; color: #2f5373; text-decoration: none; border-bottom: 1px solid #9bb2c5; padding-bottom: 2px; white-space: nowrap; }
+.gallery-grid { max-width: 1280px; margin: 0 auto; padding: 8px 28px 56px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 22px; }
+.cand-card { position: relative; background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; display: block; width: 100%; }
+.cand-thumb { position: relative; width: 100%; aspect-ratio: 1440 / 960; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 8px 26px rgba(34, 29, 22, .15), 0 0 0 1px rgba(34, 29, 22, .08); transition: transform .18s ease, box-shadow .18s ease; }
+.cand-card:hover .cand-thumb { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(34, 29, 22, .2), 0 0 0 1px rgba(34, 29, 22, .12); }
+.cand-thumb-inner { position: absolute; left: 0; top: 0; width: 1440px; height: 960px; transform-origin: 0 0; pointer-events: none; }
+.cand-caption { display: flex; align-items: baseline; gap: 10px; padding: 10px 2px 0; }
+.cand-caption .no { font-family: "SFMono-Regular", Menlo, monospace; font-size: 11px; color: #8a8478; }
+.cand-caption strong { font-size: 15px; font-weight: 600; }
+.cand-caption em { font-style: normal; font-size: 11.5px; color: #797469; margin-left: auto; }
+.cand-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(20, 19, 17, .86); display: none; align-items: center; justify-content: center; padding: 24px; }
+.cand-overlay.open { display: flex; }
+.cand-overlay-box { position: relative; background: #171614; border-radius: 8px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); max-width: 94vw; max-height: 92vh; }
+.cand-overlay-frame { width: 1440px; height: 960px; transform-origin: 0 0; overflow: hidden; position: relative; background: #fff; }
+.cand-overlay-close { position: fixed; top: 18px; right: 22px; z-index: 51; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #514d44; background: #26241f; color: #f2eee5; cursor: pointer; font-size: 12px; }
+.cand-overlay-cap { position: fixed; left: 24px; bottom: 18px; z-index: 51; color: #f2eee5; font-size: 13px; background: rgba(20, 19, 17, .7); padding: 7px 12px; border-radius: 8px; }
+body.gallery-clean { background: #fff; overflow: hidden; }
+body.gallery-clean .gallery-head, body.gallery-clean .gallery-grid, body.gallery-clean .cand-overlay, body.gallery-clean .cand-overlay-close, body.gallery-clean .cand-overlay-cap { display: none !important; }
+body.gallery-clean .clean-frame-host { display: block; width: 1440px; height: 960px; overflow: hidden; background: #fff; }
+
+
+/* ---- base.css ---- */
+.nf, .nf * { box-sizing: border-box; }
+.nf {
+  position: relative; width: 100%; height: 100%; overflow: visible;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #1d1c19; line-height: 1.45; text-align: left; letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+.nf.full { overflow: hidden; }
+.nf h1, .nf h2, .nf h3, .nf h4, .nf p { margin: 0; }
+.nf ul { margin: 0; padding: 0; list-style: none; }
+.nf button { font: inherit; border: 0; background: none; padding: 0; color: inherit; }
+.nf .mono { font-family: "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace; }
+.nf .serif { font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; }
+.nf .kai { font-family: "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.nf .av {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 600; line-height: 1;
+  letter-spacing: 0;
+}
+.nf .av-mira { background: #2f5373; }
+.nf .av-research { background: #5f557a; }
+.nf .av-product { background: #356859; }
+.nf .av-commerce { background: #b36443; }
+.nf .av-team { background: #39352f; }
+.nf .sample {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid currentColor; font-size: 11px; font-weight: 600; letter-spacing: .06em; white-space: nowrap; opacity: .72;
+}
+.nf svg { display: inline-block; vertical-align: middle; }
+
+/* ---- 01-pocket.css ---- */
+/* N1 掌上工作台 */
+.nf01 { color: #1d2a24; }
+.nf01-bg {
+  background:
+    radial-gradient(circle at 16% 16%, rgba(203, 222, 197, .85) 0, rgba(203, 222, 197, 0) 34%),
+    radial-gradient(circle at 88% 78%, rgba(244, 205, 174, .72) 0, rgba(244, 205, 174, 0) 34%),
+    radial-gradient(#d9d3c5 1.2px, transparent 1.3px) 0 0 / 26px 26px,
+    #f4f0e6;
+}
+.nf01-bg::after {
+  content: ""; position: absolute; right: -180px; top: -160px; width: 620px; height: 620px; border-radius: 50%;
+  border: 1px solid rgba(38, 74, 61, .14);
+}
+.nf01-hero { padding: 6px 0 0 4px; }
+.nf01-kicker { display: flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .18em; font-weight: 700; color: #3d6a5a; }
+.nf01-kicker::before { content: ""; width: 28px; height: 2px; background: #3d6a5a; }
+.nf01-title { margin-top: 26px; font-size: 94px; line-height: 1.04; font-weight: 800; letter-spacing: -.055em; color: #1b2d26; }
+.nf01-title em { display: block; font-style: normal; color: #b7593c; }
+.nf01-sub { margin-top: 24px; width: 440px; font-size: 18px; line-height: 1.7; color: #4e5a52; }
+.nf01-metrics { display: flex; gap: 26px; margin-top: 34px; padding-top: 24px; border-top: 1px solid rgba(29, 42, 36, .18); width: 424px; }
+.nf01-metric b { display: block; font-size: 32px; line-height: 1; letter-spacing: -.03em; }
+.nf01-metric span { display: block; margin-top: 7px; font-size: 12px; color: #5f6a62; }
+.nf01-team { display: flex; align-items: center; gap: 10px; margin-top: 30px; }
+.nf01-team .av { width: 30px; height: 30px; font-size: 12px; border: 2px solid #f4f0e6; margin-left: -8px; }
+.nf01-team .av:first-child { margin-left: 0; }
+.nf01-team span.t { font-size: 12px; color: #5b665f; margin-left: 4px; }
+
+.nf01-phone {
+  border-radius: 58px; background: #20231f; padding: 14px;
+  box-shadow: 0 34px 60px rgba(25, 36, 29, .26), inset 0 0 0 2px #3b3f39;
+}
+.nf01-phone::before { content: ""; position: absolute; left: -3px; top: 150px; width: 4px; height: 74px; background: #262a25; border-radius: 2px 0 0 2px; box-shadow: 0 92px 0 #262a25; }
+.nf01-phone::after { content: ""; position: absolute; right: -3px; top: 200px; width: 4px; height: 110px; background: #262a25; border-radius: 0 2px 2px 0; }
+.nf01-screen { background: #fbfaf4; border-radius: 44px; overflow: hidden; position: relative; }
+.nf01-p-status { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; height: 40px; font-size: 12px; font-weight: 700; color: #1e2a24; position: relative; }
+.nf01-island { position: absolute; left: 50%; top: 12px; width: 104px; height: 28px; margin-left: -52px; border-radius: 16px; background: #1b1d1a; }
+.nf01-p-body { padding: 8px 20px 0; }
+.nf01-p-greet { display: flex; justify-content: space-between; align-items: flex-start; }
+.nf01-p-greet h3 { font-size: 25px; line-height: 1.2; letter-spacing: -.03em; font-weight: 750; color: #1b2b24; }
+.nf01-p-greet p { margin-top: 5px; font-size: 12px; color: #6e786f; }
+.nf01-p-avatar { width: 38px; height: 38px; border-radius: 50%; background: #27483c; color: #f4f0e6; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.nf01-focus { margin-top: 16px; border-radius: 24px; background: #1e3b31; color: #f7f3e8; padding: 18px 18px 16px; box-shadow: 0 12px 24px rgba(30, 59, 49, .22); }
+.nf01-focus-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; letter-spacing: .08em; color: #b9d3c5; }
+.nf01-focus-chip { height: 23px; padding: 0 9px; border-radius: 999px; background: #f0c36a; color: #2d2a1d; font-weight: 700; letter-spacing: 0; display: inline-flex; align-items: center; font-size: 10.5px; }
+.nf01-focus h4 { margin-top: 12px; font-size: 21px; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+.nf01-focus-owner { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: #c4d8cd; }
+.nf01-focus-owner .av { width: 21px; height: 21px; font-size: 10px; }
+.nf01-focus-bottom { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 14px; }
+.nf01-ring { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#f0c36a 0 86%, rgba(255,255,255,.16) 86% 100%); display: grid; place-items: center; position: relative; }
+.nf01-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #1e3b31; }
+.nf01-ring b { position: relative; font-size: 14px; font-weight: 700; }
+.nf01-btn-light { height: 38px; padding: 0 16px; border-radius: 999px; background: #f7f3e8; color: #1d352b; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.nf01-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.nf01-stat { border-radius: 16px; background: #f0ecdf; padding: 10px 11px; }
+.nf01-stat b { display: block; font-size: 21px; line-height: 1; letter-spacing: -.02em; color: #21362d; }
+.nf01-stat span { display: block; margin-top: 5px; font-size: 10.5px; color: #6a756c; }
+.nf01-stat:nth-child(2) { background: #f7e1d6; }
+.nf01-stat:nth-child(2) b { color: #9a4f36; }
+.nf01-p-listhead { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; }
+.nf01-p-listhead h5 { font-size: 13px; font-weight: 700; color: #22362d; margin: 0; }
+.nf01-p-listhead span { font-size: 10.5px; color: #b05c3e; font-weight: 600; }
+.nf01-wrow { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid #e9e4d7; }
+.nf01-wrow .av { width: 30px; height: 30px; font-size: 11px; }
+.nf01-wrow-main { flex: 1; min-width: 0; }
+.nf01-wrow-main strong { display: block; font-size: 12.5px; font-weight: 600; color: #22342c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf01-wrow-main span { display: block; margin-top: 2px; font-size: 10px; color: #7a837b; }
+.nf01-wrow-pct { width: 74px; text-align: right; }
+.nf01-wrow-pct b { font-size: 11px; color: #2d473b; }
+.nf01-bar { height: 4px; border-radius: 99px; background: #e6e1d4; margin-top: 4px; overflow: hidden; }
+.nf01-bar i { display: block; height: 100%; border-radius: 99px; background: #b36443; }
+.nf01-files { display: flex; gap: 7px; margin-top: 12px; }
+.nf01-file-chip { flex: 1; min-width: 0; border-radius: 13px; background: #f2eee3; padding: 8px 8px 7px; font-size: 9.5px; color: #536058; line-height: 1.3; }
+.nf01-file-chip b { display: block; font-size: 10px; color: #22352c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+.nf01-tabbar { position: absolute; left: 16px; right: 16px; bottom: 12px; height: 58px; border-radius: 24px; background: #1f2d27; display: flex; align-items: center; justify-content: space-around; color: #91a69a; }
+.nf01-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9px; }
+.nf01-tab svg { font-size: 18px; }
+.nf01-tab.on { color: #f0c36a; }
+.nf01-tab-add { width: 40px; height: 40px; border-radius: 50%; background: #f0c36a; color: #22352c; display: grid; place-items: center; font-size: 20px; }
+
+.nf01-note { border-radius: 20px; background: #fffdf8; box-shadow: 0 16px 34px rgba(41, 52, 42, .13); border: 1px solid #e9e1d1; padding: 16px 17px; }
+.nf01-note-top { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: #7a8279; letter-spacing: .04em; }
+.nf01-note-top .ico { width: 26px; height: 26px; border-radius: 8px; background: #e7efe8; color: #356859; display: grid; place-items: center; font-size: 14px; }
+.nf01-note h4 { margin-top: 10px; font-size: 15px; line-height: 1.45; font-weight: 650; color: #1f3229; }
+.nf01-note p { margin-top: 5px; font-size: 11.5px; line-height: 1.55; color: #6d776f; }
+.nf01-note-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11px; color: #385a4d; }
+.nf01-note-foot b { font-weight: 650; }
+.nf01-confirm-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.nf01-confirm-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #455148; }
+.nf01-dot { width: 7px; height: 7px; border-radius: 50%; background: #c26a49; flex: 0 0 auto; }
+.nf01-mini-btn { height: 28px; border-radius: 999px; padding: 0 12px; background: #1e3b31; color: #f6f1e4; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+
+/* ---- 02-chat.css ---- */
+/* N2 对话主屏 */
+.nf02 { color: #2a2621; }
+.nf02-bg { background: linear-gradient(180deg, #f8f2e8 0%, #f4ecdf 100%); }
+.nf02-bg::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(110, 92, 70, .1) 1px, transparent 1.2px); background-size: 28px 28px; opacity: .65; }
+.nf02-rail { background: #24211d; color: #b8b0a4; display: flex; flex-direction: column; align-items: center; padding: 18px 0 20px; }
+.nf02-logo { width: 40px; height: 40px; border-radius: 13px; background: #f0c36a; color: #2a2117; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.nf02-rail-nav { display: flex; flex-direction: column; gap: 10px; margin-top: 44px; }
+.nf02-rail-btn { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; color: #8d867c; position: relative; }
+.nf02-rail-btn.on { background: #f3eadb; color: #26221d; }
+.nf02-rail-btn.on::before { content: ""; position: absolute; left: -22px; width: 3px; height: 22px; border-radius: 0 3px 3px 0; background: #e08a63; }
+.nf02-rail-spacer { flex: 1; }
+.nf02-me { width: 36px; height: 36px; border-radius: 50%; background: #3e5f4e; color: #f5f0e4; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.nf02-header { display: flex; align-items: center; justify-content: space-between; padding: 0 36px 0 40px; border-bottom: 1px solid #e4dac8; background: rgba(248, 242, 232, .72); }
+.nf02-head-left { display: flex; align-items: center; gap: 14px; }
+.nf02-head-left h2 { font-size: 22px; letter-spacing: -.02em; font-weight: 700; }
+.nf02-online { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #587362; }
+.nf02-online::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4f8a6c; }
+.nf02-context { display: flex; align-items: center; gap: 8px; }
+.nf02-chip { height: 30px; padding: 0 12px; border-radius: 999px; background: #efe6d5; border: 1px solid #e2d6c1; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #5b4f40; }
+.nf02-chip b { color: #2f2720; font-weight: 600; }
+.nf02-head-right { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7d7262; }
+.nf02-head-right span + span { padding-left: 10px; border-left: 1px solid #d9cdb9; }
+
+.nf02-chat { display: flex; flex-direction: column; gap: 13px; padding: 2px 6px; }
+.nf02-day { align-self: center; font-size: 11px; letter-spacing: .12em; color: #948875; background: #eee5d5; padding: 4px 12px; border-radius: 999px; }
+.nf02-msg { display: flex; gap: 12px; max-width: 760px; }
+.nf02-msg.user { align-self: flex-end; justify-content: flex-end; }
+.nf02-msg-av { width: 36px; height: 36px; border-radius: 12px; background: #2e4f41; color: #f6efe0; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: 0 0 auto; margin-top: 2px; }
+.nf02-msg-body { min-width: 0; }
+.nf02-name { font-size: 11.5px; color: #8b7f6d; margin: 0 0 5px 2px; }
+.nf02-bubble { border-radius: 6px 20px 20px 20px; background: #fffdf8; border: 1px solid #e8decd; box-shadow: 0 6px 18px rgba(84, 64, 38, .06); padding: 12px 18px; font-size: 16px; line-height: 1.65; color: #2c2822; }
+.nf02-msg.user .nf02-bubble { border-radius: 20px 6px 20px 20px; background: #c76b4b; border-color: #c76b4b; color: #fff7ec; box-shadow: 0 8px 20px rgba(160, 78, 49, .22); }
+.nf02-msg.user .nf02-name { text-align: right; margin-right: 2px; }
+.nf02-rich { margin-top: 10px; border-radius: 16px; background: #f7f1e5; border: 1px solid #e8ddc9; padding: 12px 15px; }
+.nf02-rich-top { display: flex; align-items: center; gap: 10px; }
+.nf02-rich-top .av { width: 30px; height: 30px; font-size: 12px; }
+.nf02-rich-title { flex: 1; min-width: 0; }
+.nf02-rich-title strong { display: block; font-size: 14.5px; font-weight: 650; color: #2a241d; line-height: 1.4; }
+.nf02-rich-title span { display: block; font-size: 11.5px; color: #857967; margin-top: 2px; }
+.nf02-prog { text-align: right; }
+.nf02-prog b { font-size: 19px; letter-spacing: -.02em; color: #2c4a3d; }
+.nf02-prog span { display: block; font-size: 10px; color: #8b7f6d; }
+.nf02-rich-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.nf02-primary { height: 34px; padding: 0 14px; border-radius: 999px; background: #2b4a3c; color: #f7f2e5; font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.nf02-ghost { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid #d8cbb5; color: #5c4f3f; font-size: 12.5px; display: inline-flex; align-items: center; }
+.nf02-mini-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.nf02-mini { background: #fffaf1; border: 1px solid #e9dfcd; border-radius: 13px; padding: 11px 12px; }
+.nf02-mini-head { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #7d7160; }
+.nf02-mini-head .av { width: 20px; height: 20px; font-size: 9.5px; }
+.nf02-mini h5 { margin: 7px 0 0; font-size: 13.5px; line-height: 1.45; font-weight: 600; color: #2c261f; }
+.nf02-mini p { margin-top: 4px; font-size: 11.5px; color: #857967; }
+.nf02-mini .nf02-bar { height: 4px; background: #e7dcca; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.nf02-mini .nf02-bar i { display: block; height: 100%; background: #c76b4b; border-radius: 99px; }
+.nf02-digest { margin-top: 10px; display: flex; align-items: center; gap: 12px; border-radius: 14px; background: #2b4a3c; color: #ecf2ea; padding: 10px 14px; }
+.nf02-digest-ico { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.12); display: grid; place-items: center; font-size: 17px; color: #f0c36a; }
+.nf02-digest-main { flex: 1; }
+.nf02-digest-main strong { display: block; font-size: 13px; font-weight: 600; }
+.nf02-digest-main span { display: block; font-size: 11.5px; color: #b8cabe; margin-top: 2px; }
+.nf02-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
+.nf02-bars i { width: 6px; border-radius: 2px 2px 0 0; background: #f0c36a; opacity: .9; }
+.nf02-typing { display: inline-flex; align-items: center; gap: 4px; padding: 10px 14px; border-radius: 6px 16px 16px 16px; background: #fffdf8; border: 1px solid #e8decd; }
+.nf02-typing i { width: 5px; height: 5px; border-radius: 50%; background: #b09f88; }
+.nf02-typing span { font-size: 11.5px; color: #8b7f6d; margin-left: 5px; }
+
+.nf02-suggest { display: flex; gap: 8px; margin-bottom: 10px; }
+.nf02-suggest span { height: 30px; padding: 0 12px; border-radius: 999px; background: #fffaf1; border: 1px solid #e1d5c1; font-size: 12px; color: #5e5141; display: inline-flex; align-items: center; gap: 5px; }
+.nf02-composer { height: 64px; border-radius: 22px; background: #fffdf8; border: 1px solid #ddd0ba; box-shadow: 0 12px 30px rgba(78, 58, 34, .1); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 18px; }
+.nf02-composer .plus { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e2d6c3; display: grid; place-items: center; color: #746654; font-size: 17px; }
+.nf02-composer .placeholder { flex: 1; font-size: 14.5px; color: #9c8f7c; }
+.nf02-composer .tools { display: flex; align-items: center; gap: 8px; color: #7b6d5a; font-size: 18px; }
+.nf02-send { width: 42px; height: 42px; border-radius: 50%; background: #c76b4b; color: #fff8ee; display: grid; place-items: center; font-size: 18px; }
+.nf02-footnote { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding: 0 4px; font-size: 11px; color: #938672; }
+
+/* ---- 03-week.css ---- */
+/* N3 七日时间墙 */
+.nf03 { color: #25272b; }
+.nf03-bg { background: #f3f0e8; }
+.nf03-bg::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(53,80,122,.05) 0, rgba(53,80,122,0) 30%), radial-gradient(circle at 92% 10%, rgba(242,196,160,.35), rgba(242,196,160,0) 32%); }
+.nf03-head { display: flex; align-items: center; justify-content: space-between; }
+.nf03-title { display: flex; align-items: baseline; gap: 16px; }
+.nf03-title h1 { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: -.02em; color: #1f2a3d; }
+.nf03-title span { font-size: 14px; color: #6d6c67; letter-spacing: .02em; }
+.nf03-seg { display: inline-flex; padding: 4px; border-radius: 999px; background: #e8e2d6; border: 1px solid #d9d2c4; }
+.nf03-seg b { height: 32px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 500; color: #777163; }
+.nf03-seg b.on { background: #fffdf7; color: #1f2a3d; font-weight: 700; box-shadow: 0 2px 6px rgba(40, 35, 25, .1); }
+.nf03-head-right { display: flex; align-items: center; gap: 10px; }
+.nf03-avs { display: flex; align-items: center; padding-right: 6px; }
+.nf03-avs .av { width: 30px; height: 30px; font-size: 11.5px; border: 2px solid #f3f0e8; margin-left: -8px; }
+.nf03-avs .av:first-child { margin-left: 0; }
+.nf03-new { height: 38px; padding: 0 16px; border-radius: 10px; background: #27364f; color: #f7f3e8; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+
+.nf03-cal { border-radius: 22px; background: #fcfaf4; border: 1px solid #ddd7ca; box-shadow: 0 16px 40px rgba(55, 48, 36, .08); overflow: hidden; display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr)); grid-template-rows: 66px minmax(0, 1fr); }
+.nf03-corner { border-bottom: 1px solid #e5e0d4; border-right: 1px solid #e5e0d4; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; font-size: 10px; color: #989283; letter-spacing: .08em; }
+.nf03-dayhead { border-bottom: 1px solid #e5e0d4; border-right: 1px solid #ece7dc; padding: 11px 12px 9px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.nf03-dayhead:last-child { border-right: 0; }
+.nf03-dayhead .dow { font-size: 11.5px; letter-spacing: .1em; color: #898476; font-weight: 600; }
+.nf03-dayhead .date { font-family: "Songti SC", Georgia, serif; font-size: 26px; line-height: 1.1; color: #252d3c; font-weight: 700; }
+.nf03-dayhead .sub { position: absolute; right: 12px; top: 18px; font-size: 10.5px; color: #8a8374; }
+.nf03-dayhead { position: relative; }
+.nf03-dayhead.today { background: #fdf0e8; }
+.nf03-dayhead.today .dow, .nf03-dayhead.today .date { color: #b35439; }
+.nf03-dayhead.today::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #c76b4b; }
+.nf03-times { border-right: 1px solid #e5e0d4; height: 688px; display: flex; flex-direction: column; padding-top: 0; background: #fbf8f1; }
+.nf03-time { height: 57.33px; flex: 0 0 57.33px; padding: 0 10px 0 0; text-align: right; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; color: #9a9486; transform: translateY(-6px); }
+.nf03-cols { grid-column: 2 / 9; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 688px; position: relative; }
+.nf03-col { position: relative; border-right: 1px solid #ece7dc; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 56.33px, #eee9de 56.33px, #eee9de 57.33px); }
+.nf03-col:last-child { border-right: 0; }
+.nf03-col.today { background-color: #fff9f4; }
+.nf03-col .sun-empty { position: absolute; left: 0; right: 0; top: 246px; text-align: center; font-family: "Songti SC", Georgia, serif; font-size: 15px; color: #b9b1a1; letter-spacing: .08em; }
+.nf03-ev { position: absolute; left: 6px; right: 6px; border-radius: 9px; padding: 6px 8px 5px; overflow: hidden; border-left: 3px solid #35507a; background: #e9eff7; color: #24344e; }
+.nf03-ev .t { display: block; font-size: 9.5px; font-weight: 600; opacity: .72; font-family: "SFMono-Regular", Menlo, monospace; }
+.nf03-ev .n { display: block; margin-top: 2px; font-size: 12px; font-weight: 650; line-height: 1.32; }
+.nf03-ev .meta { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 10px; opacity: .86; }
+.nf03-ev .meta .av { width: 18px; height: 18px; font-size: 9px; }
+.nf03-ev .pbar { height: 3px; border-radius: 99px; background: rgba(0,0,0,.1); margin-top: 5px; overflow: hidden; }
+.nf03-ev .pbar i { display: block; height: 100%; background: currentColor; opacity: .75; border-radius: 99px; }
+.nf03-ev.blue { background: #e8eef7; border-left-color: #35507a; color: #233754; }
+.nf03-ev.terra { background: #fae8df; border-left-color: #c06a4a; color: #7b3d28; }
+.nf03-ev.plum { background: #efeaf5; border-left-color: #6b5b8e; color: #4b3f68; }
+.nf03-ev.sage { background: #e8f0ea; border-left-color: #4f7c6a; color: #2e5a49; }
+.nf03-ev.gold { background: #f7eed8; border-left-color: #b58a3e; color: #6f5220; }
+.nf03-ev.dash { background: #f4f0e7; border-left-color: #9c9483; color: #5f594e; border-top: 1px dashed #b9b0a0; border-right: 1px dashed #b9b0a0; border-bottom: 1px dashed #b9b0a0; }
+.nf03-ev.auto { background: #f3f1eb; border-left-color: #8e8779; color: #5c574d; }
+.nf03-ev.auto .t { font-family: "PingFang SC", sans-serif; }
+.nf03-ev.paused { opacity: .68; }
+.nf03-ev.done .n { text-decoration: line-through; text-decoration-thickness: 1px; }
+.nf03-now { position: absolute; left: 0; right: 0; top: 139px; height: 0; border-top: 2px solid #cc5a3c; z-index: 4; }
+.nf03-now::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: #cc5a3c; }
+.nf03-now span { position: absolute; right: 4px; top: -18px; font-size: 9.5px; font-weight: 700; color: #b54f35; background: #fff9f4; padding: 0 4px; border-radius: 4px; font-family: "SFMono-Regular", Menlo, monospace; }
+
+.nf03-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #767061; }
+.nf03-legend { display: flex; align-items: center; gap: 18px; }
+.nf03-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.nf03-foot b { font-weight: 600; color: #494438; }
+
+/* ---- 04-atlas.css ---- */
+/* N4 群岛地图 */
+.nf04 { color: #253a31; }
+.nf04-bg { background: #dbe7df; }
+.nf04-bg::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(38, 76, 59, .13) 1px, transparent 1.2px), linear-gradient(120deg, rgba(255,255,255,.26), rgba(255,255,255,0) 45%); background-size: 22px 22px, 100% 100%; }
+.nf04-bg::after { content: ""; position: absolute; inset: 18px; border: 1px solid rgba(38, 68, 54, .28); pointer-events: none; }
+.nf04-cartouche { background: #f6ecd6; border: 1px solid #b9a37c; box-shadow: 0 10px 28px rgba(45, 62, 51, .14); border-radius: 4px; padding: 18px 22px 16px; position: relative; }
+.nf04-cartouche::before { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(126, 103, 66, .45); pointer-events: none; }
+.nf04-cartouche .k { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10.5px; letter-spacing: .22em; color: #7a6a4c; }
+.nf04-cartouche h1 { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 38px; line-height: 1.1; letter-spacing: .02em; margin-top: 4px; color: #2b3d33; font-weight: 700; }
+.nf04-cartouche p { margin-top: 6px; font-size: 12.5px; color: #6d624d; letter-spacing: .03em; }
+.nf04-compass { position: relative; border-radius: 50%; background: rgba(246, 236, 214, .75); border: 1px solid #b9a37c; display: grid; place-items: center; }
+.nf04-compass svg { width: 72px; height: 72px; }
+.nf04-compass span { position: absolute; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; color: #5c6d60; }
+.nf04-map { position: relative; }
+.nf04-map svg.geo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nf04-pin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #f7edd6; border: 2px solid #2f4b3e; display: grid; place-items: center; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; font-weight: 700; color: #2b4336; box-shadow: 0 4px 10px rgba(35, 54, 44, .22); }
+.nf04-pin.hot { background: #c96a49; border-color: #7d3923; color: #fff8ee; box-shadow: 0 0 0 6px rgba(201, 106, 73, .22), 0 5px 12px rgba(35, 54, 44, .25); }
+.nf04-pin.done { background: #4f7c6a; border-color: #2b4c3e; color: #f7f1df; }
+.nf04-pin.plan { background: #f6ecd6; border-style: dashed; }
+.nf04-tag { position: absolute; background: rgba(250, 243, 228, .94); border: 1px solid #b6a17a; border-radius: 10px; padding: 8px 10px 7px; box-shadow: 0 8px 18px rgba(38, 55, 44, .14); line-height: 1.35; }
+.nf04-tag .code { display: flex; align-items: center; justify-content: space-between; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #8a7754; letter-spacing: .04em; }
+.nf04-tag strong { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 650; color: #283c32; }
+.nf04-tag span.meta { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 10.5px; color: #6a6555; }
+.nf04-tag .av { width: 17px; height: 17px; font-size: 8.5px; }
+.nf04-tag.hot { background: #fdf0e7; border-color: #c96a49; box-shadow: 0 0 0 3px rgba(201, 106, 73, .16), 0 10px 22px rgba(76, 44, 29, .18); }
+.nf04-tag .pct { font-family: "SFMono-Regular", Menlo, monospace; font-weight: 700; color: #2f5a48; }
+.nf04-tag.hot .pct { color: #b35032; }
+.nf04-boat { position: absolute; display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 999px; background: #f8f0dd; border: 1px solid #8fa593; box-shadow: 0 4px 10px rgba(35, 55, 44, .16); font-size: 10px; color: #344a3e; white-space: nowrap; }
+.nf04-boat .av { width: 20px; height: 20px; font-size: 9px; }
+.nf04-map label.sea { position: absolute; font-family: "Songti SC", Georgia, serif; font-style: italic; font-size: 15px; letter-spacing: .08em; color: #4c7264; opacity: .8; }
+.nf04-map label.isle { position: absolute; font-family: "Songti SC", Georgia, serif; font-size: 18px; font-weight: 700; letter-spacing: .06em; color: #395745; text-shadow: 0 1px 0 rgba(246,236,214,.8); }
+.nf04-map label.isle small { display: block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; letter-spacing: .16em; color: #7a735d; font-weight: 400; margin-bottom: 1px; }
+
+.nf04-card { background: #f9f1df; border: 1px solid #bda981; border-radius: 14px; box-shadow: 0 14px 30px rgba(42, 60, 49, .15); padding: 16px 17px; }
+.nf04-card .eyebrow { display: flex; align-items: center; justify-content: space-between; font-size: 10px; letter-spacing: .12em; color: #86765a; font-weight: 600; }
+.nf04-card .eyebrow .sample { height: 20px; font-size: 9.5px; padding: 0 7px; }
+.nf04-card h3 { margin-top: 9px; font-family: "Songti SC", Georgia, serif; font-size: 20px; line-height: 1.35; font-weight: 700; color: #253b30; letter-spacing: .01em; }
+.nf04-card .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px; color: #6a6554; }
+.nf04-card .row .av { width: 22px; height: 22px; font-size: 10px; }
+.nf04-card .progress-line { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.nf04-card .progress-line .bar { flex: 1; height: 7px; border-radius: 99px; background: #e7d9bd; overflow: hidden; }
+.nf04-card .progress-line .bar i { display: block; height: 100%; border-radius: 99px; background: #c56a4a; }
+.nf04-card .progress-line b { font-family: "SFMono-Regular", Menlo, monospace; font-size: 16px; color: #a94c2f; }
+.nf04-card .cta-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.nf04-card .cta { height: 34px; padding: 0 14px; border-radius: 8px; background: #2f4b3e; color: #f8f1df; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.nf04-card .cta.ghost { background: transparent; color: #4a5d4f; border: 1px solid #bfae8e; }
+.nf04-auto-row { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px dashed #d8c9ab; }
+.nf04-auto-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.nf04-beacon { width: 24px; height: 24px; border-radius: 50%; background: #e9dcc0; color: #7b653b; display: grid; place-items: center; font-size: 13px; flex: 0 0 auto; }
+.nf04-auto-row .main { flex: 1; min-width: 0; }
+.nf04-auto-row .main strong { display: block; font-size: 12px; font-weight: 600; color: #2d4035; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf04-auto-row .main span { display: block; font-size: 10px; color: #857862; margin-top: 1px; }
+.nf04-auto-row .state { font-size: 9.5px; padding: 2px 7px; border-radius: 999px; background: #e4ecdf; color: #3f6a55; white-space: nowrap; }
+.nf04-auto-row.off .state { background: #ece4d6; color: #8c8270; }
+.nf04-file-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 11.5px; color: #4f5a4e; border-bottom: 1px solid #ebe0c9; }
+.nf04-file-row:last-child { border-bottom: 0; }
+.nf04-file-row .kind { width: 20px; height: 20px; border-radius: 5px; background: #e8dcc3; color: #776240; display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: 0 0 auto; }
+.nf04-file-row span.size { margin-left: auto; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #8f8168; }
+.nf04-legend { display: flex; align-items: center; gap: 18px; font-size: 11.5px; color: #405447; background: rgba(246, 236, 214, .86); border: 1px solid #b9a37c; border-radius: 999px; padding: 0 16px; height: 36px; width: max-content; }
+.nf04-legend b { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.nf04-legend i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #2f4b3e; background: #f7edd6; }
+.nf04-legend i.hot { background: #c96a49; border-color: #7d3923; }
+.nf04-legend i.done { background: #4f7c6a; border-color: #2b4c3e; }
+.nf04-legend i.line { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #5f7d6e; }
+
+/* ---- 05-files.css ---- */
+/* N5 桌面文件舱 */
+.nf05 { color: #26303a; }
+.nf05-bg { background: radial-gradient(circle at 18% 18%, #e6eaee 0, rgba(230,234,238,0) 36%), radial-gradient(circle at 86% 82%, #c7d1da 0, rgba(199,209,218,0) 40%), #d5dce2; }
+.nf05-bg::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px); background-size: 40px 40px; opacity: .4; }
+.nf05-window { border-radius: 12px; overflow: hidden; background: #f5f7f9; border: 1px solid #aeb9c4; box-shadow: 0 26px 60px rgba(35, 46, 58, .26), inset 0 1px 0 rgba(255,255,255,.7); display: flex; flex-direction: column; }
+.nf05-titlebar { height: 42px; flex: 0 0 42px; background: linear-gradient(#33404f, #2b3644); color: #dce4ec; display: flex; align-items: center; padding: 0 14px; gap: 8px; position: relative; }
+.nf05-lights { display: flex; gap: 7px; }
+.nf05-lights i { width: 12px; height: 12px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,.18); }
+.nf05-lights i:nth-child(1) { background: #d97762; }
+.nf05-lights i:nth-child(2) { background: #e5bf67; }
+.nf05-lights i:nth-child(3) { background: #78a58a; }
+.nf05-title { position: absolute; left: 0; right: 0; text-align: center; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; pointer-events: none; }
+.nf05-tb-right { margin-left: auto; display: flex; gap: 8px; font-size: 12px; color: #9fb0c1; }
+.nf05-toolbar { height: 50px; flex: 0 0 50px; background: #edf1f4; border-bottom: 1px solid #cfd7de; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.nf05-navbtn { width: 30px; height: 30px; border-radius: 7px; border: 1px solid #c9d2da; background: #f8fafb; display: grid; place-items: center; color: #627282; font-size: 13px; }
+.nf05-path { flex: 1; height: 32px; border-radius: 8px; background: #fbfcfd; border: 1px solid #d5dde4; display: flex; align-items: center; gap: 7px; padding: 0 12px; font-size: 12px; color: #687888; }
+.nf05-path b { color: #26313c; font-weight: 600; }
+.nf05-path .sep { color: #a6b2be; }
+.nf05-search { width: 190px; height: 32px; border-radius: 8px; background: #fbfcfd; border: 1px solid #d5dde4; display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 11.5px; color: #8b99a6; }
+.nf05-viewbtns { display: flex; border: 1px solid #c9d2da; border-radius: 7px; overflow: hidden; }
+.nf05-viewbtns span { width: 32px; height: 30px; display: grid; place-items: center; font-size: 13px; color: #718191; background: #f8fafb; }
+.nf05-viewbtns span.on { background: #33404f; color: #fff; }
+.nf05-body { flex: 1; display: flex; min-height: 0; }
+.nf05-sidebar { width: 216px; flex: 0 0 216px; background: #e9eef2; border-right: 1px solid #cfd7de; padding: 16px 12px; }
+.nf05-side-title { font-size: 10px; letter-spacing: .12em; color: #7d8d9c; font-weight: 700; padding: 0 8px 7px; text-transform: uppercase; }
+.nf05-side-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; color: #42505e; margin-bottom: 2px; }
+.nf05-side-item.on { background: #2f4a63; color: #f2f6f9; font-weight: 600; box-shadow: 0 3px 8px rgba(47, 74, 99, .24); }
+.nf05-side-item .ico { font-size: 15px; width: 18px; text-align: center; color: inherit; }
+.nf05-side-item .count { margin-left: auto; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; color: #8393a1; }
+.nf05-side-item.on .count { color: #c7d8e8; }
+.nf05-side-sec { margin-top: 16px; }
+.nf05-dot { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; }
+.nf05-meter { margin: 18px 8px 0; padding-top: 13px; border-top: 1px solid #d3dbe2; font-size: 10.5px; color: #7a8a99; }
+.nf05-meter .bar { height: 5px; border-radius: 99px; background: #d4dce4; margin-top: 7px; overflow: hidden; }
+.nf05-meter .bar i { display: block; height: 100%; width: 54%; background: #4f6d86; border-radius: 99px; }
+.nf05-main { flex: 1; min-width: 0; background: #f8fafb; position: relative; }
+.nf05-statusbar { height: 34px; flex: 0 0 34px; background: #e7ecf0; border-top: 1px solid #cfd7de; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; color: #6f7f8e; }
+
+.nf05-files { display: flex; flex-direction: column; }
+.nf05-files-head { height: 32px; display: flex; align-items: center; justify-content: space-between; }
+.nf05-files-head h3 { font-size: 14px; font-weight: 700; color: #26313c; }
+.nf05-files-head span { font-size: 11px; color: #8393a1; }
+.nf05-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 10px; }
+.nf05-file { border-radius: 10px; background: #fff; border: 1px solid #d8e0e6; padding: 10px 10px 11px; box-shadow: 0 3px 8px rgba(44, 58, 72, .06); position: relative; }
+.nf05-file.sel { border: 2px solid #2f4a63; padding: 9px 9px 10px; box-shadow: 0 0 0 3px rgba(47, 74, 99, .14), 0 8px 18px rgba(44, 58, 72, .12); background: #f7fafc; }
+.nf05-file.sel::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: #2f4a63; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.nf05-thumb { height: 104px; border-radius: 7px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(39, 54, 68, .1); }
+.nf05-thumb .ext { position: absolute; left: 8px; top: 8px; height: 21px; padding: 0 7px; border-radius: 5px; background: rgba(255,255,255,.82); font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; letter-spacing: .04em; }
+.nf05-thumb .big { font-size: 44px; line-height: 1; opacity: .85; }
+.nf05-thumb.doc { background: #e8eef6; color: #355a7e; }
+.nf05-thumb.sheet { background: #e8f1e9; color: #3d705b; }
+.nf05-thumb.img { background: #f5e8e2; color: #b06045; }
+.nf05-thumb.slide { background: #f1ebf5; color: #6b598e; }
+.nf05-thumb .lines { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.nf05-thumb .lines i { display: block; height: 4px; border-radius: 2px; background: currentColor; opacity: .38; }
+.nf05-thumb .thumb-art { width: 100%; height: 100%; position: absolute; inset: 0; }
+.nf05-file h4 { margin: 9px 0 0; font-size: 13px; line-height: 1.35; font-weight: 650; color: #25303a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf05-file-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; font-size: 10.5px; color: #8393a1; }
+.nf05-file-owner { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #edf1f4; font-size: 10.5px; color: #677888; }
+.nf05-file-owner .av { width: 19px; height: 19px; font-size: 9px; }
+.nf05-file-owner .state { margin-left: auto; padding: 2px 6px; border-radius: 999px; background: #eef2f5; color: #5f7283; font-size: 9px; }
+.nf05-file-owner .state.warn { background: #fbebdf; color: #a55335; }
+.nf05-file-owner .state.ok { background: #e5f0e9; color: #3f7059; }
+
+.nf05-shelf { display: flex; align-items: center; gap: 14px; border-top: 1px solid #d5dde4; padding-top: 12px; }
+.nf05-shelf-label { width: 112px; flex: 0 0 112px; font-size: 11px; line-height: 1.45; color: #6f8191; }
+.nf05-shelf-label b { display: block; font-size: 12px; color: #2d3a47; margin-bottom: 2px; }
+.nf05-auto { flex: 1; min-width: 0; height: 66px; border-radius: 9px; background: #eef2f5; border: 1px solid #d7dfe5; display: flex; align-items: center; gap: 9px; padding: 0 10px; }
+.nf05-auto .ico { width: 34px; height: 34px; border-radius: 8px; background: #fff; border: 1px solid #d7dfe5; display: grid; place-items: center; font-size: 16px; color: #3a546d; flex: 0 0 auto; }
+.nf05-auto .txt { min-width: 0; }
+.nf05-auto strong { display: block; font-size: 11.5px; font-weight: 600; color: #2b3743; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf05-auto span { display: block; font-size: 9.5px; color: #7e8f9e; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf05-auto.off { opacity: .68; }
+
+/* ---- 06-whiteboard.css ---- */
+/* N6 共创白板 */
+.nf06 { color: #2c2b27; }
+.nf06-bg { background: #fafaf7; }
+.nf06-bg::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#cfd1cb 1.2px, transparent 1.3px); background-size: 24px 24px; opacity: .85; }
+.nf06-topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: rgba(250, 250, 247, .9); border-bottom: 1px solid #e1e1db; }
+.nf06-brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: #2b2a26; }
+.nf06-brand .logo { width: 30px; height: 30px; border-radius: 9px; background: #2c2b27; color: #f0c36a; display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+.nf06-brand span.sub { font-weight: 400; font-size: 12px; color: #85817a; margin-left: 4px; }
+.nf06-toolbar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; border-radius: 14px; background: #fff; border: 1px solid #dcdcd5; box-shadow: 0 8px 20px rgba(48, 45, 38, .1); }
+.nf06-tool { width: 34px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 16px; color: #57534b; }
+.nf06-tool.on { background: #2c2b27; color: #fff; }
+.nf06-tool-sep { width: 1px; height: 20px; background: #e5e3dc; margin: 0 4px; }
+.nf06-top-right { display: flex; align-items: center; gap: 10px; }
+.nf06-presence { display: flex; align-items: center; }
+.nf06-presence .av { width: 28px; height: 28px; font-size: 10.5px; border: 2px solid #fafaf7; margin-left: -7px; }
+.nf06-presence .av:first-child { margin-left: 0; }
+.nf06-editing { font-size: 11.5px; color: #6c6860; }
+.nf06-share { height: 32px; padding: 0 13px; border-radius: 9px; background: #2c2b27; color: #fbfaf5; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+
+.nf06-heading h1 { font-family: "Kaiti SC", "STKaiti", "Songti SC", serif; font-size: 52px; line-height: 1.1; font-weight: 700; letter-spacing: .02em; color: #25241f; }
+.nf06-heading .underline { margin-top: 2px; width: 320px; height: 12px; }
+.nf06-heading p { margin-top: 8px; font-family: "Kaiti SC", "STKaiti", "Songti SC", serif; font-size: 18px; color: #6a665d; }
+.nf06-heading .tagline { display: inline-block; margin-left: 10px; font-family: "PingFang SC", sans-serif; font-size: 11px; color: #9a6a4f; border: 1px dashed #c59a80; border-radius: 999px; padding: 2px 9px; vertical-align: 4px; }
+
+.nf06-sticky { position: absolute; border-radius: 3px; padding: 16px 16px 13px; box-shadow: 0 10px 18px rgba(64, 57, 42, .16), 0 1px 0 rgba(255,255,255,.6) inset; font-family: "Kaiti SC", "STKaiti", "PingFang SC", sans-serif; }
+.nf06-sticky::before { content: ""; position: absolute; left: 50%; top: -10px; width: 58px; height: 18px; margin-left: -29px; background: rgba(241, 223, 178, .82); transform: rotate(-2deg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.nf06-sticky .st-top { display: flex; align-items: center; justify-content: space-between; font-family: "PingFang SC", sans-serif; font-size: 10.5px; color: rgba(45, 42, 35, .62); font-weight: 600; letter-spacing: .02em; }
+.nf06-sticky h4 { margin: 10px 0 0; font-size: 20px; line-height: 1.38; font-weight: 700; color: #292721; }
+.nf06-sticky .st-meta { display: flex; align-items: center; gap: 6px; margin-top: 11px; font-family: "PingFang SC", sans-serif; font-size: 11.5px; color: rgba(45, 42, 35, .7); }
+.nf06-sticky .st-meta .av { width: 20px; height: 20px; font-size: 9px; }
+.nf06-sticky .st-pct { position: absolute; right: 14px; bottom: 10px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 22px; font-weight: 700; color: rgba(41, 39, 33, .72); letter-spacing: -.03em; }
+.nf06-sticky.yellow { background: #f7e6a6; }
+.nf06-sticky.pink { background: #f5d5cd; }
+.nf06-sticky.blue { background: #cfe0ec; }
+.nf06-sticky.gray { background: #ecebe5; }
+.nf06-sticky.white { background: #fffdf7; border: 1px solid #e3ded0; }
+.nf06-sticky.green { background: #d6e5cf; }
+.nf06-sticky.nf06-mini { padding: 9px 12px 8px; box-shadow: 0 6px 12px rgba(64,57,42,.14); }
+.nf06-sticky.nf06-mini::before { width: 38px; height: 12px; margin-left: -19px; top: -7px; }
+.nf06-mini .mini-t { margin-top: 4px; font-family: "PingFang SC", sans-serif; font-size: 12px; font-weight: 600; color: #2f2c25; white-space: nowrap; }
+.nf06-mini .mini-t em { font-style: normal; font-weight: 400; font-size: 10.5px; color: rgba(45,42,35,.6); margin-left: 5px; }
+.nf06-sticky .st-note { font-family: "Kaiti SC", "STKaiti", serif; font-size: 15px; line-height: 1.5; color: #514c40; margin-top: 8px; }
+.nf06-marker { position: absolute; font-family: "Kaiti SC", "STKaiti", serif; color: #c24c32; font-size: 17px; font-weight: 700; transform: rotate(-7deg); }
+.nf06-cursor { position: absolute; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: #fff; background: #5f557a; border-radius: 3px 10px 10px 10px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 4px 8px rgba(50,40,70,.2); }
+.nf06-cursor::before { content: ""; position: absolute; left: -4px; top: -5px; width: 0; height: 0; border-right: 8px solid #5f557a; border-top: 8px solid transparent; transform: rotate(-25deg); }
+.nf06-doodle { position: absolute; pointer-events: none; overflow: visible; }
+
+.nf06-qnote { transform: rotate(1.2deg); padding: 20px 20px 16px; }
+.nf06-qnote h4 { font-family: "Kaiti SC", "STKaiti", serif; font-size: 24px; line-height: 1.4; margin-top: 8px; font-weight: 700; }
+.nf06-votes { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-family: "PingFang SC", sans-serif; font-size: 11.5px; color: #635f55; }
+.nf06-votes i { width: 14px; height: 14px; border-radius: 50%; background: #c65b3f; border: 2px solid #fffdf7; box-shadow: 0 0 0 1px #c65b3f; display: inline-block; }
+.nf06-comment { margin-top: 10px; padding-top: 9px; border-top: 1px dashed #d6d0c1; font-family: "Kaiti SC", "STKaiti", serif; font-size: 15px; line-height: 1.5; color: #5d574b; }
+
+.nf06-files-label { font-family: "Kaiti SC", "STKaiti", serif; font-size: 23px; font-weight: 700; color: #35332d; display: flex; align-items: center; gap: 8px; }
+.nf06-files-label span { font-family: "PingFang SC", sans-serif; font-size: 11px; color: #8a8477; font-weight: 400; border-bottom: 1px dashed #bdb6a6; padding-bottom: 2px; }
+.nf06-fcard { position: absolute; width: 226px; border-radius: 6px; background: #fffdf8; border: 1px solid #ded9cb; box-shadow: 0 8px 16px rgba(60, 53, 40, .13); padding: 11px 12px 10px 44px; }
+.nf06-fcard .ico { position: absolute; left: 11px; top: 12px; width: 25px; height: 30px; border-radius: 4px; background: #e8edf3; border: 1px solid #b9c7d5; display: grid; place-items: center; font-family: "SFMono-Regular", Menlo, monospace; font-size: 8px; font-weight: 700; color: #3e5d7c; }
+.nf06-fcard strong { display: block; font-size: 12.5px; line-height: 1.35; color: #2f2d28; font-weight: 650; }
+.nf06-fcard span { display: block; margin-top: 4px; font-size: 10.5px; color: #817b6e; }
+.nf06-fcard::before { content: ""; position: absolute; right: 14px; top: -8px; width: 48px; height: 15px; background: rgba(201, 225, 208, .8); transform: rotate(3deg); }
+
+.nf06-auto-title { font-family: "Kaiti SC", "STKaiti", serif; font-size: 22px; font-weight: 700; color: #33312b; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.nf06-auto-title span { font-family: "PingFang SC", sans-serif; font-size: 11px; color: #8a8477; font-weight: 400; }
+.nf06-track { position: relative; height: 86px; }
+.nf06-pill { position: absolute; display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; border-radius: 999px; background: #fffdf7; border: 1.5px solid #3c3a33; box-shadow: 3px 4px 0 rgba(60, 58, 51, .16); font-size: 12px; font-weight: 600; color: #34322c; white-space: nowrap; }
+.nf06-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #4f7c6a; }
+.nf06-pill.off { border-style: dashed; opacity: .72; }
+.nf06-pill.off .dot { background: #a4a094; }
+.nf06-pill small { font-weight: 400; font-size: 10px; color: #827c6f; }
+
+.nf06-tl { display: flex; align-items: center; gap: 0; margin-top: 14px; position: relative; }
+.nf06-tl-day { flex: 1; position: relative; text-align: center; font-family: "Kaiti SC", "STKaiti", serif; font-size: 15px; color: #49463d; padding-top: 24px; }
+.nf06-tl-day::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: #4a473e; opacity: .65; }
+.nf06-tl-day::after { content: ""; position: absolute; left: 50%; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #f7e6a6; border: 2px solid #3f3c35; }
+.nf06-tl-day.hot::after { background: #c65b3f; }
+.nf06-tl-day b { display: block; font-family: "PingFang SC", sans-serif; font-size: 10px; font-weight: 500; color: #8b8578; margin-top: 1px; }
+.nf06-tl-title { font-family: "Kaiti SC", "STKaiti", serif; font-size: 20px; font-weight: 700; color: #33312b; }
+
+/* ---- 07-storyboard.css ---- */
+/* N7 四幕分镜 */
+.nf07 { color: #f3eee2; }
+.nf07-bg { background: radial-gradient(circle at 50% 16%, #2c2924 0, rgba(44,41,36,0) 48%), #171614; }
+.nf07-bg::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.2px); background-size: 5px 5px; opacity: .5; }
+.nf07-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.nf07-kicker { font-family: "SFMono-Regular", Menlo, monospace; font-size: 11px; letter-spacing: .2em; color: #b3a78f; }
+.nf07-head h1 { margin-top: 8px; font-family: "Songti SC", "STSong", Georgia, serif; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: .02em; color: #f4eedf; }
+.nf07-head-right { text-align: right; font-size: 12px; color: #b7ab94; line-height: 1.7; }
+.nf07-head-right b { display: inline-block; margin-top: 6px; color: #f0c36a; font-family: "SFMono-Regular", Menlo, monospace; font-weight: 500; letter-spacing: .08em; }
+.nf07-head-right .sample { border-color: #b7ab94; color: #d8ceb9; margin-left: 8px; height: 21px; font-size: 10px; }
+
+.nf07-strip { border-radius: 6px; background: #0c0c0b; border: 1px solid #2f2c26; box-shadow: 0 22px 50px rgba(0,0,0,.42); padding: 0 40px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+.nf07-holes { position: absolute; left: 0; right: 0; height: 18px; display: flex; justify-content: space-between; padding: 0 18px; }
+.nf07-holes.top { top: 16px; }
+.nf07-holes.bottom { bottom: 16px; }
+.nf07-holes i { width: 22px; height: 16px; border-radius: 4px; background: #23211d; border: 1px solid #3d3830; display: block; }
+.nf07-panels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; height: 494px; }
+.nf07-panel { border-radius: 4px; position: relative; overflow: hidden; padding: 24px 22px 20px; display: flex; flex-direction: column; }
+.nf07-panel::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(20,18,15,.16) .8px, transparent 1px); background-size: 5px 5px; opacity: .35; pointer-events: none; }
+.nf07-panel .act { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .18em; opacity: .72; }
+.nf07-panel .num { position: absolute; right: 16px; top: 8px; font-family: "Songti SC", Georgia, serif; font-size: 92px; line-height: 1; font-weight: 700; opacity: .16; }
+.nf07-panel .art { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.nf07-panel .shot { margin-top: 8px; border-top: 1px solid rgba(20,18,15,.25); padding-top: 12px; }
+.nf07-panel.dark .shot { border-top-color: rgba(255,255,255,.24); }
+.nf07-panel .shot h3 { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 23px; line-height: 1.28; font-weight: 700; letter-spacing: .01em; }
+.nf07-panel .meta { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; font-size: 11.5px; opacity: .82; }
+.nf07-panel .meta .who { display: inline-flex; align-items: center; gap: 6px; }
+.nf07-panel .meta .av { width: 20px; height: 20px; font-size: 9px; }
+.nf07-panel .pbar { height: 5px; border-radius: 99px; background: rgba(20,18,15,.16); margin-top: 9px; overflow: hidden; }
+.nf07-panel.dark .pbar { background: rgba(255,255,255,.18); }
+.nf07-panel .pbar i { display: block; height: 100%; background: currentColor; border-radius: 99px; opacity: .85; }
+.nf07-panel .stamp { position: absolute; right: 20px; top: auto; bottom: 142px; border: 1.5px solid currentColor; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 700; letter-spacing: .08em; transform: rotate(4deg); opacity: .9; }
+.nf07-p1 { background: #e8dfcd; color: #24211c; }
+.nf07-p2 { background: #e2ad67; color: #2a2014; }
+.nf07-p3 { background: #2f4a63; color: #f2ecde; }
+.nf07-p4 { background: #476a5b; color: #f1ecde; }
+.nf07-p3 .big-pct { color: #f0c36a; }
+.nf07-art-svg { width: 200px; height: 190px; }
+.nf07-p2 .big-num { font-family: "Songti SC", Georgia, serif; font-size: 96px; line-height: 1; font-weight: 700; letter-spacing: -.04em; }
+.nf07-p2 .big-cap { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .14em; margin-top: 4px; }
+.nf07-p3-shots { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; margin-top: 14px; }
+.nf07-mini { border-radius: 6px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.16); padding: 12px 13px; }
+.nf07-mini .k { display: flex; align-items: center; justify-content: space-between; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; letter-spacing: .1em; opacity: .75; }
+.nf07-mini h4 { margin: 6px 0 0; font-family: "Songti SC", Georgia, serif; font-size: 18px; line-height: 1.35; font-weight: 700; }
+.nf07-mini .mm { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 10.5px; opacity: .82; }
+.nf07-mini .mm .av { width: 18px; height: 18px; font-size: 8.5px; }
+.nf07-mini .pbar { margin-top: 7px; }
+.nf07-p4 .nf07-mini { background: rgba(255,255,255,.1); }
+.nf07-p4 .nf07-mini.done { background: rgba(240,195,106,.2); border-color: rgba(240,195,106,.5); }
+
+.nf07-foot { display: flex; align-items: center; gap: 20px; }
+.nf07-play { width: 42px; height: 42px; border-radius: 50%; background: #f0c36a; color: #211d15; display: grid; place-items: center; font-size: 17px; flex: 0 0 auto; }
+.nf07-tc { font-family: "SFMono-Regular", Menlo, monospace; font-size: 12px; color: #e8e0cf; letter-spacing: .04em; white-space: nowrap; }
+.nf07-tc span { color: #8d8372; }
+.nf07-scrub { flex: 1; position: relative; height: 42px; }
+.nf07-scrub .line { position: absolute; left: 0; right: 0; top: 14px; height: 3px; border-radius: 99px; background: #37322b; }
+.nf07-scrub .line i { display: block; height: 100%; width: 26%; border-radius: 99px; background: #f0c36a; }
+.nf07-scrub .ticks { position: absolute; left: 0; right: 0; top: 6px; display: flex; justify-content: space-between; }
+.nf07-scrub .ticks b { width: 2px; height: 18px; background: #5b5448; display: block; }
+.nf07-scrub .labels { position: absolute; left: 0; right: 0; top: 25px; display: flex; justify-content: space-between; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; color: #8e8473; letter-spacing: .08em; }
+.nf07-note { width: 270px; font-size: 11px; line-height: 1.6; color: #b9ae99; flex: 0 0 auto; }
+.nf07-note b { color: #f0c36a; font-weight: 600; }
+
+/* ---- 08-forms.css ---- */
+/* N8 三联工单纸 */
+.nf08 { color: #232a25; }
+.nf08-bg { background: #d7d2c7; }
+.nf08-bg::before { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.14) 0 2px, transparent 2px 14px), radial-gradient(circle at 18% 82%, rgba(255,255,255,.35), transparent 32%); }
+.nf08-under { position: absolute; border-radius: 3px; box-shadow: 0 8px 18px rgba(50, 42, 30, .2); border: 1px solid rgba(60, 45, 30, .2); padding: 12px 14px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .08em; color: rgba(50, 40, 20, .62); }
+.nf08-pink { left: 28px; top: 742px; width: 310px; height: 168px; background: #f2d2cd; transform: rotate(-3deg); }
+.nf08-yellow { left: 1146px; top: 760px; width: 268px; height: 152px; background: #f1e4b6; transform: rotate(3.5deg); text-align: right; }
+
+.nf08-sheet { position: relative; background: #fcfbf5; border-radius: 3px; box-shadow: 0 22px 48px rgba(48, 40, 29, .28), 0 0 0 1px #bdb7aa; overflow: hidden; }
+.nf08-sheet::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(90deg, transparent 0 51%, rgba(90,80,60,.05) 51% 51.2%, transparent 51.2%); pointer-events: none; }
+.nf08-pin { position: absolute; top: 0; bottom: 0; width: 34px; background: #f4f1e6; border-right: 1px dashed #c9c3b5; display: flex; flex-direction: column; align-items: center; justify-content: space-around; padding: 8px 0; z-index: 2; }
+.nf08-pin.right { left: auto; right: 0; border-right: 0; border-left: 1px dashed #c9c3b5; }
+.nf08-pin i { display: block; width: 15px; height: 15px; border-radius: 50%; background: #d9d4c8; box-shadow: inset 0 1px 2px rgba(50,40,25,.28); }
+.nf08-content { position: relative; padding: 30px 62px 28px; height: 100%; display: flex; flex-direction: column; }
+.nf08-head { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12px; border-bottom: 2px solid #252c27; }
+.nf08-head .brand { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10.5px; letter-spacing: .18em; color: #6e756d; }
+.nf08-head h1 { margin-top: 2px; font-size: 35px; line-height: 1.12; font-weight: 800; letter-spacing: .04em; color: #222a25; }
+.nf08-head h1 small { font-family: "SFMono-Regular", Menlo, monospace; font-size: 11px; font-weight: 500; letter-spacing: .12em; color: #6e756d; margin-left: 10px; }
+.nf08-formno { text-align: right; font-family: "SFMono-Regular", Menlo, monospace; font-size: 11px; line-height: 1.7; color: #555d56; }
+.nf08-formno b { display: block; font-size: 17px; letter-spacing: .08em; color: #222a25; }
+.nf08-formno .sample { height: 20px; font-size: 9.5px; padding: 0 7px; color: #8b4a3e; border-color: #b9776b; margin-top: 2px; }
+.nf08-meta { display: grid; grid-template-columns: 1.4fr 1fr 1.3fr 1fr; border: 1px solid #8f978f; margin-top: 12px; }
+.nf08-meta div { padding: 8px 11px; border-right: 1px solid #a9b0a8; min-width: 0; }
+.nf08-meta div:last-child { border-right: 0; }
+.nf08-meta label { display: block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; letter-spacing: .1em; color: #7d857d; }
+.nf08-meta b { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 650; color: #232b25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.nf08-main { display: flex; gap: 16px; margin-top: 12px; flex: 1; min-height: 0; }
+.nf08-tablewrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.nf08-tablehead { display: grid; grid-template-columns: 42px 1fr 108px 88px 98px; background: #2e3832; color: #f5f2e6; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .06em; }
+.nf08-tablehead span { padding: 7px 8px; border-right: 1px solid rgba(255,255,255,.15); }
+.nf08-tablehead span:last-child { border-right: 0; }
+.nf08-rows { border: 1px solid #9aa29a; border-top: 0; flex: 1; display: flex; flex-direction: column; }
+.nf08-row { display: grid; grid-template-columns: 42px 1fr 108px 88px 98px; border-bottom: 1px solid #c7cec5; min-height: 68px; flex: 1; background: #f9faf4; }
+.nf08-row:nth-child(even) { background: #edf3e6; }
+.nf08-row:last-child { border-bottom: 0; }
+.nf08-row > div { padding: 7px 8px; border-right: 1px solid #c7cec5; display: flex; align-items: center; min-width: 0; }
+.nf08-row > div:last-child { border-right: 0; }
+.nf08-check { width: 17px; height: 17px; border: 1.5px solid #49544c; border-radius: 2px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; color: #2e5d49; }
+.nf08-check.on { background: #dce9dc; }
+.nf08-row .no { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10.5px; color: #6c756d; }
+.nf08-row .title strong { display: block; font-size: 13px; line-height: 1.35; font-weight: 650; color: #222a25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf08-row .title span { display: block; margin-top: 2px; font-size: 10.5px; color: #747c73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf08-row .owner { gap: 6px; font-size: 11.5px; color: #49524b; }
+.nf08-row .owner .av { width: 21px; height: 21px; font-size: 9px; }
+.nf08-stampbox { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; border: 1.3px solid currentColor; border-radius: 3px; padding: 3px 5px; transform: rotate(-2deg); white-space: nowrap; }
+.nf08-stampbox.warn { color: #ad4c35; border-style: double; border-width: 3px; }
+.nf08-stampbox.run { color: #2f5573; }
+.nf08-stampbox.plan { color: #6d6658; border-style: dashed; }
+.nf08-stampbox.done { color: #3d6e58; }
+.nf08-progcell { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.nf08-progcell b { font-family: "SFMono-Regular", Menlo, monospace; font-size: 11.5px; color: #2d3a31; }
+.nf08-blocks { display: flex; gap: 2px; }
+.nf08-blocks i { width: 6px; height: 7px; background: #d8ddd5; border: 1px solid #aeb7ad; display: block; }
+.nf08-blocks i.on { background: #4f7c6a; border-color: #3d6655; }
+.nf08-blocks.warn i.on { background: #c26446; border-color: #a14c30; }
+.nf08-blocks.run i.on { background: #35507a; border-color: #2a4266; }
+
+.nf08-side { width: 302px; flex: 0 0 302px; display: flex; flex-direction: column; gap: 10px; }
+.nf08-box { border: 1px solid #8f978f; background: rgba(255,255,250,.66); }
+.nf08-box h3 { margin: 0; background: #e6eadf; border-bottom: 1px solid #9aa29a; padding: 6px 9px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .08em; color: #3f4942; display: flex; justify-content: space-between; font-weight: 700; }
+.nf08-box h3 span { font-weight: 400; color: #737c73; letter-spacing: 0; font-family: "PingFang SC", sans-serif; font-size: 10px; }
+.nf08-auto-row { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-bottom: 1px dashed #c5cbc2; font-size: 11.5px; }
+.nf08-auto-row:last-child { border-bottom: 0; }
+.nf08-auto-row .check { width: 14px; height: 14px; border: 1.3px solid #566158; display: grid; place-items: center; font-size: 10px; color: #2f5d48; flex: 0 0 auto; }
+.nf08-auto-row .main { flex: 1; min-width: 0; }
+.nf08-auto-row strong { display: block; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf08-auto-row span.s { display: block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #7a8279; margin-top: 1px; }
+.nf08-auto-row .tag { font-size: 9px; border: 1px solid #8d968e; padding: 1px 5px; border-radius: 2px; color: #5f6a62; white-space: nowrap; }
+.nf08-auto-row .tag.off { border-style: dashed; color: #928b7d; }
+.nf08-file-row { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-bottom: 1px dashed #cbd0c7; font-size: 11.5px; }
+.nf08-file-row:last-child { border-bottom: 0; }
+.nf08-file-row .check { width: 13px; height: 13px; border: 1.2px solid #566158; display: grid; place-items: center; font-size: 9px; flex: 0 0 auto; }
+.nf08-file-row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf08-file-row .sz { font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #7d857d; white-space: nowrap; }
+.nf08-note { border: 1px dashed #8e978e; padding: 8px 10px; font-family: "Kaiti SC", "STKaiti", serif; font-size: 15px; line-height: 1.5; color: #40514a; transform: rotate(-.6deg); background: #fffdf3; }
+.nf08-note b { color: #a94c32; }
+.nf08-sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #6f776e; }
+.nf08-sign .hand { font-family: "Kaiti SC", "STKaiti", serif; font-size: 22px; color: #2c3d63; transform: rotate(-5deg); line-height: 1; }
+
+.nf08-stamp { pointer-events: none; }
+.nf08-stamp .ring { width: 150px; height: 150px; border-radius: 50%; border: 4px double #b4493a; color: #b4493a; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-11deg); opacity: .82; background: rgba(180, 73, 58, .04); font-family: "SFMono-Regular", Menlo, monospace; }
+.nf08-stamp .ring b { font-size: 25px; letter-spacing: .12em; line-height: 1.1; }
+.nf08-stamp .ring span { font-size: 10px; letter-spacing: .12em; margin-top: 4px; }
+.nf08-stamp .ring em { font-style: normal; font-size: 15px; margin-top: 5px; font-weight: 700; letter-spacing: .08em; }
+
+/* ---- 09-metro.css ---- */
+/* N9 地铁线路图 */
+.nf09 { color: #24231f; }
+.nf09-bg { background: #f5f1e7; }
+.nf09-bg::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(70,62,48,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(70,62,48,.055) 1px, transparent 1px); background-size: 40px 40px; }
+.nf09-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(122,106,78,.16) 100%); }
+
+.nf09-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.nf09-title { display: flex; align-items: center; gap: 14px; }
+.nf09-logo { width: 52px; height: 52px; border-radius: 50%; background: #24231f; color: #f6f1e4; display: grid; place-items: center; font-family: "SFMono-Regular", Menlo, monospace; font-size: 22px; font-weight: 700; letter-spacing: -.04em; box-shadow: 0 0 0 4px #f5f1e7, 0 0 0 6px #24231f; margin-left: 4px; }
+.nf09-head h1 { font-size: 31px; line-height: 1.15; font-weight: 800; letter-spacing: .02em; }
+.nf09-head .kicker { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .2em; color: #7d7666; margin-bottom: 4px; }
+.nf09-head-right { text-align: right; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10.5px; color: #6d6759; line-height: 1.75; padding-top: 4px; }
+.nf09-head-right b { display: block; font-size: 12px; letter-spacing: .08em; color: #24231f; }
+.nf09-head-right .sample { margin-top: 4px; height: 21px; font-size: 10px; padding: 0 8px; }
+
+.nf09-line { position: absolute; height: 7px; border-radius: 4px; transform-origin: 50% 50%; }
+.nf09-line.purple { background: #6a5a94; }
+.nf09-line.orange { background: #cb7d3d; }
+.nf09-line.green { background: #3f7d66; }
+.nf09-line.faint { background: repeating-linear-gradient(90deg, #918b7c 0 10px, transparent 10px 18px); height: 5px; border-radius: 0; }
+
+.nf09-station { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fbf9f2; border: 4px solid var(--c); display: grid; place-items: center; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; font-weight: 700; color: #2b2924; box-shadow: 0 0 0 3px #f5f1e7; }
+.nf09-station.purple { --c: #6a5a94; }
+.nf09-station.orange { --c: #cb7d3d; }
+.nf09-station.green { --c: #3f7d66; }
+.nf09-station.done { background: #6a5a94; color: #fff; font-size: 15px; }
+.nf09-station.wait { border-style: double; border-width: 5px; border-color: #b64a35; color: #a43f2b; box-shadow: 0 0 0 3px #f5f1e7, 0 0 0 7px rgba(182,74,53,.16); }
+
+.nf09-hub { position: absolute; left: 720px; top: 480px; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: #24231f; color: #f5f1e7; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 0 0 5px #f5f1e7, 0 0 0 8px #24231f; z-index: 3; }
+.nf09-hub b { font-size: 19px; line-height: 1; font-weight: 800; }
+.nf09-hub span { font-family: "SFMono-Regular", Menlo, monospace; font-size: 7.5px; letter-spacing: .12em; margin-top: 3px; opacity: .82; }
+
+.nf09-label { position: absolute; background: rgba(252,250,244,.92); border: 1px solid rgba(90,82,66,.22); border-radius: 8px; padding: 8px 11px 9px; box-shadow: 0 4px 12px rgba(70,58,38,.08); }
+.nf09-label .ln { display: flex; align-items: center; gap: 6px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; letter-spacing: .08em; color: #847c6b; margin-bottom: 3px; }
+.nf09-label .ln i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: block; }
+.nf09-label .ln em { font-style: normal; margin-left: auto; color: var(--c); font-weight: 700; }
+.nf09-label strong { display: block; font-size: 14px; line-height: 1.35; font-weight: 650; color: #24231f; }
+.nf09-label span.meta { display: block; font-size: 11px; color: #7c7566; margin-top: 2px; }
+.nf09-label.purple { --c: #6a5a94; }
+.nf09-label.orange { --c: #c1752f; }
+.nf09-label.green { --c: #36725c; }
+.nf09-label .flag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; background: #b64a35; color: #fff; font-size: 10px; font-weight: 600; margin-left: 5px; vertical-align: 1px; }
+
+.nf09-hubcap { position: absolute; left: 762px; top: 498px; width: 304px; }
+.nf09-hubcap h3 { font-size: 19px; font-weight: 800; line-height: 1.2; }
+.nf09-hubcap p { font-size: 11.5px; color: #77705f; margin-top: 4px; line-height: 1.55; }
+.nf09-hubcap .tags { display: flex; gap: 6px; margin-top: 8px; }
+.nf09-hubcap .tags span { font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; padding: 3px 7px; border-radius: 4px; background: #ebe8dc; color: #4e4a3e; letter-spacing: .04em; }
+.nf09-hubcap .tags span.warn { background: #b64a35; color: #fff; }
+
+.nf09-auto { position: absolute; }
+.nf09-auto-dot { position: absolute; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; background: #fbf9f2; border: 3px solid #8d8778; }
+.nf09-auto-dot.off { border-style: dashed; border-color: #a7a091; }
+.nf09-auto-name { position: absolute; width: 130px; text-align: center; font-size: 11px; line-height: 1.35; color: #4f4b40; }
+.nf09-auto-name b { display: block; font-weight: 600; white-space: nowrap; }
+.nf09-auto-name span { display: block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; color: #8c8575; margin-top: 1px; white-space: nowrap; }
+.nf09-auto-name.off { color: #989180; }
+.nf09-auto-tag { position: absolute; left: 848px; top: 782px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; letter-spacing: .16em; color: #8c8575; }
+
+.nf09-legend { display: flex; align-items: center; gap: 22px; border-top: 2px solid #24231f; padding-top: 12px; }
+.nf09-legend .lk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #3a372e; white-space: nowrap; }
+.nf09-legend .lk i { width: 26px; height: 6px; border-radius: 3px; display: block; }
+.nf09-legend .lk small { font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; color: #8a8270; letter-spacing: .04em; }
+.nf09-legend .sym { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #6a5a94; background: #fbf9f2; display: inline-grid; place-items: center; font-size: 9px; font-weight: 700; }
+.nf09-legend .sym.wait { border-color: #b64a35; border-style: double; border-width: 4px; }
+.nf09-legend .sym.done { background: #6a5a94; color: #fff; }
+.nf09-legend .dash { width: 26px; height: 4px; background: repeating-linear-gradient(90deg, #918b7c 0 6px, transparent 6px 11px); display: block; }
+
+.nf09-note { border-left: 3px solid #24231f; padding: 2px 0 2px 14px; font-size: 12.5px; line-height: 1.7; color: #4f4b40; }
+.nf09-note b { font-weight: 700; color: #24231f; }
+.nf09-note .kai { font-size: 15px; color: #3d3a30; display: block; margin-top: 2px; }
+
+/* ---- 10-garden.css ---- */
+/* N10 任务花圃 */
+.nf10 { color: #2c3527; }
+.nf10-bg { background: #edf0e2; }
+.nf10-bg::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle at 12% 18%, rgba(255,255,255,.7), transparent 30%), radial-gradient(circle at 88% 10%, rgba(255,246,214,.75), transparent 32%), repeating-linear-gradient(115deg, rgba(112,132,88,.05) 0 1px, transparent 1px 26px); }
+.nf10-bg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(180deg, transparent, rgba(132,150,108,.18)); }
+
+.nf10-head .kicker { font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; letter-spacing: .22em; color: #7b8a6b; margin-bottom: 6px; }
+.nf10-head h1 { font-family: "Songti SC", "STSong", Georgia, serif; font-size: 38px; font-weight: 800; line-height: 1.1; letter-spacing: .03em; color: #2a3424; }
+.nf10-head .sub { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: #66755a; }
+.nf10-head .sub i { width: 5px; height: 5px; border-radius: 50%; background: #9aaa86; display: block; }
+.nf10-head .sub .sample { height: 22px; font-size: 10px; padding: 0 8px; margin-left: 6px; color: #56694a; }
+
+.nf10-weather { display: flex; align-items: center; gap: 14px; background: #fdfbf1; border: 1px solid #d9dcc7; border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 20px rgba(90,104,66,.1); }
+.nf10-weather .sun { width: 54px; height: 54px; flex: 0 0 54px; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fff3c4, #f3c766 62%, #e9ae43); box-shadow: 0 0 0 6px rgba(243,199,102,.24), 0 0 22px rgba(233,174,67,.45); display: grid; place-items: center; color: #7a5a1c; font-size: 22px; }
+.nf10-weather b { display: block; font-size: 14.5px; font-weight: 700; color: #33402b; }
+.nf10-weather span { display: block; font-size: 11.5px; color: #77856a; margin-top: 3px; line-height: 1.5; }
+
+.nf10-bed { position: relative; }
+.nf10-bed-frame { position: absolute; inset: 0; border-radius: 14px; background: #cdb18a; box-shadow: 0 16px 30px rgba(84,68,44,.24), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -6px 0 rgba(120,92,56,.35); border: 2px solid #b1926a; }
+.nf10-soil { position: absolute; left: 10px; right: 10px; top: 10px; height: 34px; border-radius: 9px; background: #6f5642; box-shadow: inset 0 5px 10px rgba(35,24,16,.45); }
+.nf10-soil::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background-image: radial-gradient(circle at 12px 14px, rgba(255,255,255,.16) 1.5px, transparent 2px), radial-gradient(circle at 34px 20px, rgba(0,0,0,.22) 2px, transparent 2.6px), radial-gradient(circle at 64px 12px, rgba(255,255,255,.1) 1.2px, transparent 2px); background-size: 84px 34px; }
+.nf10-front { position: absolute; left: 10px; right: 10px; top: 48px; bottom: 10px; background: #fbf7ea; border-radius: 8px; display: grid; grid-template-columns: repeat(6, 1fr); overflow: hidden; box-shadow: inset 0 0 0 1px #d8cfb7; }
+.nf10-col { padding: 13px 12px 11px; border-right: 1px dashed #d3c9ae; display: flex; flex-direction: column; min-width: 0; }
+.nf10-col:last-child { border-right: 0; }
+.nf10-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; }
+.nf10-pill.plan { background: #e8ebdf; color: #6a7359; }
+.nf10-pill.run { background: #dde9d5; color: #3f6739; }
+.nf10-pill.wait { background: #fbe4d2; color: #a64f2c; }
+.nf10-pill.done { background: #e3efe2; color: #2f6449; }
+.nf10-col h4 { margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 700; color: #2b3524; min-height: 40px; }
+.nf10-col .who { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 11.5px; color: #6b775d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf10-col .who .av { width: 20px; height: 20px; font-size: 9px; }
+.nf10-col .bar { margin-top: auto; height: 7px; border-radius: 4px; background: #e7e4d4; overflow: hidden; }
+.nf10-col .bar i { display: block; height: 100%; border-radius: 4px; background: #6f9a5f; }
+.nf10-col .pct { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+.nf10-col .pct b { font-family: "SFMono-Regular", Menlo, monospace; font-size: 15px; color: #33432b; }
+.nf10-col .pct span { font-size: 10px; color: #8b9480; white-space: nowrap; }
+.nf10-col.waitcol .bar i { background: #dd8654; }
+.nf10-col.donecol .bar i { background: #4f8a6a; }
+
+.nf10-plant { position: absolute; display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
+.nf10-plant svg { display: block; overflow: visible; }
+.nf10-watermark { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; border-radius: 999px; background: #fff5e8; border: 1px solid #e0b08d; color: #b0582b; font-size: 11.5px; font-weight: 650; box-shadow: 0 4px 10px rgba(150,90,45,.18); white-space: nowrap; }
+.nf10-watermark svg { width: 14px; height: 14px; }
+
+.nf10-panel { background: #fbf8ed; border: 1px solid #d9dcc7; border-radius: 16px; box-shadow: 0 10px 24px rgba(90,104,66,.1); overflow: hidden; }
+.nf10-panel-head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 15px 10px; border-bottom: 1px dashed #d4d6c0; }
+.nf10-panel-head h3 { font-size: 13.5px; font-weight: 750; letter-spacing: .04em; color: #36412e; }
+.nf10-panel-head span { font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; letter-spacing: .08em; color: #8a937c; }
+.nf10-packs { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px; }
+.nf10-pack { position: relative; background: #e8dabb; border: 1px solid #cfbc94; border-radius: 5px; padding: 9px 9px 8px; min-height: 100px; box-shadow: 0 3px 6px rgba(110,88,50,.14); overflow: hidden; }
+.nf10-pack::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: linear-gradient(180deg, rgba(255,255,255,.34), transparent); }
+.nf10-pack .flap { position: absolute; right: 0; top: 0; width: 0; height: 0; border-style: solid; border-width: 0 21px 21px 0; border-color: transparent #fbf8ed #b7a37b transparent; }
+.nf10-pack .kind { display: inline-flex; align-items: center; gap: 4px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 8.5px; letter-spacing: .08em; color: #7c6a44; background: rgba(255,252,240,.7); padding: 2px 5px; border-radius: 3px; }
+.nf10-pack b { display: block; margin-top: 6px; font-size: 11.5px; line-height: 1.36; font-weight: 650; color: #3c3524; }
+.nf10-pack .meta { display: flex; justify-content: space-between; margin-top: 6px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 8.5px; color: #84724e; }
+
+.nf10-auto { padding: 4px 0 6px; }
+.nf10-auto-row { display: flex; align-items: center; gap: 9px; padding: 7px 14px; }
+.nf10-auto-row + .nf10-auto-row { border-top: 1px dashed #e0e1cd; }
+.nf10-auto-row .drop { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: #e3eedb; display: grid; place-items: center; color: #4f7a52; font-size: 13px; }
+.nf10-auto-row.off .drop { background: #efeee2; color: #9c9a86; }
+.nf10-auto-row .main { flex: 1; min-width: 0; }
+.nf10-auto-row strong { display: block; font-size: 11.5px; font-weight: 650; color: #36412e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nf10-auto-row span.s { display: block; font-family: "SFMono-Regular", Menlo, monospace; font-size: 9px; color: #8a937c; margin-top: 1px; }
+.nf10-auto-row .st { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: #e3eedb; color: #41693f; white-space: nowrap; }
+.nf10-auto-row.off .st { background: transparent; border: 1px dashed #b9b8a2; color: #9a9782; }
+
+.nf10-tip { display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px 12px; border-top: 1px dashed #d4d6c0; font-size: 11.5px; line-height: 1.6; color: #637055; }
+.nf10-tip b { color: #2f5a3a; }
+.nf10-tip .kai { font-family: "Kaiti SC", "STKaiti", serif; font-size: 15px; color: #4f6a43; }
+
+.nf10-axis { position: relative; }
+.nf10-axis .cap { font-family: "SFMono-Regular", Menlo, monospace; font-size: 9.5px; letter-spacing: .18em; color: #96a085; margin-left: 8px; }
+.nf10-axis .track { position: absolute; left: 14px; right: 14px; top: 31px; border-top: 1px dashed #bcc6aa; }
+.nf10-axis .node { position: absolute; top: 25px; width: 120px; margin-left: -60px; text-align: center; }
+.nf10-axis .node i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #c3ccb2; background: #f4f5e9; }
+.nf10-axis .node.done i { background: #86a672; border-color: #86a672; }
+.nf10-axis .node span { display: block; margin-top: 6px; font-family: "SFMono-Regular", Menlo, monospace; font-size: 10px; color: #879278; white-space: nowrap; }
+
+</style>
+</head>
+<body class="canvas-shell">
+<script>
+window.NEW_FRAMES = window.NEW_FRAMES || [];
+window.SH = (function () {
+  const svg = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return {
+    check: svg('<path d="M5 12.5l4.2 4.2L19 7"/>'),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    arrowUpRight: svg('<path d="M7 17L17 7M8 7h9v9"/>'),
+    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    folder: svg('<path d="M3.5 7.5h6l2 2h9v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/>'),
+    chat: svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/>'),
+    bell: svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 5.5 2 7H4c0-1.5 2-2 2-7z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>'),
+    file: svg('<path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4"/>'),
+    bolt: svg('<path d="M13 2.5L5 13.5h6L10 21.5l9-11.5h-6z"/>'),
+    clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    users: svg('<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M15.5 14.2c2.4-.2 4.2 1.2 4.8 4.1"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    mic: svg('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/>'),
+    clip: svg('<path d="M8 12.5l6.8-6.8a3.2 3.2 0 0 1 4.5 4.5l-8.2 8.2a5 5 0 0 1-7-7l7.4-7.4"/>'),
+    send: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+    play: svg('<path d="M8 5.5l10 6.5-10 6.5z"/>'),
+    pause: svg('<path d="M8 6v12M16 6v12"/>'),
+    grid: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'),
+    calendar: svg('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/>'),
+    menu: svg('<path d="M5 7h14M5 12h14M5 17h14"/>'),
+    home: svg('<path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>'),
+    more: svg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+    locate: svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+    layers: svg('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>'),
+    share: svg('<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.3 10.7l6.4-3.4M8.3 13.3l6.4 3.4"/>')
+  };
+})();
+
+
+/* ---- 01-pocket.js ---- */
+window.NEW_FRAMES.push({
+  id: 'new-01', no: 'NEW 01', name: '掌上工作台', en: 'Pocket Desk', mood: '轻快 · 随身 · 单手可达',
+  summary: '移动端优先：一台手机承载今天的重点事项、进度与快捷入口，左右漂浮通知卡片提示协作与自动化。',
+  bg: '#f4f0e6',
+  layers: [
+    { id: 'n01-bg', name: '背景 · 暖纸点阵', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf01 nf01-bg"></div>` },
+    { id: 'n01-hero', name: '主标题与概览', x: 78, y: 86, w: 470, h: 570, html: `<div class="nf nf01 nf01-hero">
+      <div class="nf01-kicker">MIRA WORKSPACE · MOBILE FIRST</div>
+      <h1 class="nf01-title">把工作<em>装进口袋</em></h1>
+      <p class="nf01-sub">不用坐回电脑前。今天的重点、待你确认的结论、正在跑的事项，一台手机就能推进。</p>
+      <div class="nf01-metrics">
+        <div class="nf01-metric"><b>6</b><span>全部事项</span></div>
+        <div class="nf01-metric"><b>2</b><span>进行中</span></div>
+        <div class="nf01-metric"><b>1</b><span>等你确认</span></div>
+      </div>
+      <div class="nf01-team">
+        <span class="av av-mira">M</span><span class="av av-research">研</span><span class="av av-product">产</span><span class="av av-commerce">商</span><span class="av av-team">团</span>
+        <span class="t">Mira Bot 与 4 位成员/团队在线</span>
+      </div>
+    </div>` },
+    { id: 'n01-phone-shell', name: '手机外壳', x: 606, y: 48, w: 430, h: 864, html: `<div class="nf nf01 nf01-phone"><div class="nf01-screen" style="width:398px;height:832px"></div></div>` },
+    { id: 'n01-screen', name: '手机屏幕 · 工作台内容', x: 622, y: 64, w: 398, h: 832, html: `<div class="nf nf01 nf01-screen">
+      <div class="nf01-p-status"><span>9:41</span><span class="nf01-island"></span><span>5G ▮▮▮</span></div>
+      <div class="nf01-p-body">
+        <div class="nf01-p-greet">
+          <div><h3>早上好，Pat</h3><p>Mira 已把今天整理成 3 个重点</p></div>
+          <div class="nf01-p-avatar">P</div>
+        </div>
+        <div class="nf01-focus">
+          <div class="nf01-focus-top"><span>今日先看这件</span><span class="nf01-focus-chip">等你确认</span></div>
+          <h4>宠物饮水机亚马逊选品调研</h4>
+          <div class="nf01-focus-owner"><span class="av av-research">研</span><span>选品调研 · 北美新品计划</span></div>
+          <div class="nf01-focus-bottom">
+            <div class="nf01-ring"><b>86%</b></div>
+            <span class="nf01-btn-light">查看结论 ${SH.arrow}</span>
+          </div>
+        </div>
+        <div class="nf01-stats">
+          <div class="nf01-stat"><b>2</b><span>进行中</span></div>
+          <div class="nf01-stat"><b>1</b><span>待确认</span></div>
+          <div class="nf01-stat"><b>1</b><span>已完成</span></div>
+        </div>
+        <div class="nf01-p-listhead"><h5>进行中的事</h5><span>查看全部 6 项</span></div>
+        <div class="nf01-wrow">
+          <span class="av av-commerce">商</span>
+          <div class="nf01-wrow-main"><strong>完成新品上架文案与关键词</strong><span>电商运营 · 北美新品计划</span></div>
+          <div class="nf01-wrow-pct"><b>64%</b><div class="nf01-bar"><i style="width:64%"></i></div></div>
+        </div>
+        <div class="nf01-wrow">
+          <span class="av av-product">产</span>
+          <div class="nf01-wrow-main"><strong>设计产品落地页与卖点结构</strong><span>产品研发 · 北美新品计划</span></div>
+          <div class="nf01-wrow-pct"><b>42%</b><div class="nf01-bar"><i style="width:42%;background:#356859"></i></div></div>
+        </div>
+        <div class="nf01-files">
+          <div class="nf01-file-chip"><b>选品调研报告</b>文档 · 2.4 MB</div>
+          <div class="nf01-file-chip"><b>关键词清单</b>表格 · 864 KB</div>
+          <div class="nf01-file-chip"><b>详情页结构</b>图片 · 12.8 MB</div>
+        </div>
+      </div>
+      <div class="nf01-tabbar">
+        <span class="nf01-tab on">${SH.home}<span>工作台</span></span>
+        <span class="nf01-tab">${SH.chat}<span>对话</span></span>
+        <span class="nf01-tab-add">${SH.plus}</span>
+        <span class="nf01-tab">${SH.folder}<span>文件</span></span>
+        <span class="nf01-tab">${SH.bolt}<span>自动化</span></span>
+      </div>
+    </div>` },
+    { id: 'n01-card-1', name: '悬浮卡片 · 自动化提醒', x: 78, y: 676, w: 322, h: 168, html: `<div class="nf nf01 nf01-note">
+      <div class="nf01-note-top"><span>自动化 · 每天 08:30</span><span class="ico">${SH.bell}</span></div>
+      <h4>库存补货预警已触发</h4>
+      <p>按近 14 天销量预估，可售天数低于安全线，已同步给电商运营。</p>
+      <div class="nf01-note-foot"><span>已运行 32 次</span><b>查看提醒 →</b></div>
+    </div>` },
+    { id: 'n01-card-2', name: '悬浮卡片 · 待确认结论', x: 1072, y: 278, w: 302, h: 186, html: `<div class="nf nf01 nf01-note">
+      <div class="nf01-note-top"><span>选品调研 发来一条进展</span><span class="ico" style="background:#efe8f1;color:#5f557a">${SH.chat}</span></div>
+      <h4>“结论已更新到 86%，就差你确认。”</h4>
+      <div class="nf01-confirm-list">
+        <div class="nf01-confirm-row"><span class="nf01-dot"></span><span>北美新品计划 · 1 份报告引用</span></div>
+        <div class="nf01-confirm-row"><span class="nf01-dot" style="background:#356859"></span><span>确认后自动进入上架文案</span></div>
+      </div>
+      <div class="nf01-note-foot" style="margin-top:12px"><span class="nf01-mini-btn">确认结论</span><b>先看报告</b></div>
+    </div>` },
+    { id: 'n01-card-3', name: '悬浮卡片 · 示例标记与文件', x: 1070, y: 650, w: 304, h: 174, html: `<div class="nf nf01 nf01-note">
+      <div class="nf01-note-top"><span>最近文件 · 6 份</span><span class="sample">示例</span></div>
+      <h4 style="font-size:14.5px">新品首图与详情页结构</h4>
+      <p>产品研发 · 图片 · 12.8 MB · 1 小时前更新</p>
+      <div class="nf01-confirm-list" style="gap:6px;margin-top:9px">
+        <div class="nf01-confirm-row"><span class="nf01-dot" style="background:#b36443"></span><span>亚马逊美国站关键词清单 · 864 KB</span></div>
+        <div class="nf01-confirm-row"><span class="nf01-dot" style="background:#2f5373"></span><span>宠物饮水机选品调研报告 · 2.4 MB</span></div>
+      </div>
+    </div>` }
+  ]
+});
+
+/* ---- 02-chat.js ---- */
+window.NEW_FRAMES.push({
+  id: 'new-02', no: 'NEW 02', name: '对话主屏', en: 'Conversation First', mood: '温暖 · 自然语言 · 同伴感',
+  summary: '对话优先：没有列表首页，Mira 直接在主对话里复盘重点、嵌入事项卡片，并在输入框上方给出下一步建议。',
+  bg: '#f8f2e8',
+  layers: [
+    { id: 'n02-bg', name: '背景 · 暖纸', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf02 nf02-bg"></div>` },
+    { id: 'n02-rail', name: '左侧图标栏', x: 0, y: 0, w: 88, h: 960, html: `<div class="nf nf02 nf02-rail">
+      <div class="nf02-logo">M</div>
+      <div class="nf02-rail-nav">
+        <span class="nf02-rail-btn">${SH.home}</span>
+        <span class="nf02-rail-btn on">${SH.chat}</span>
+        <span class="nf02-rail-btn">${SH.folder}</span>
+        <span class="nf02-rail-btn">${SH.bolt}</span>
+        <span class="nf02-rail-btn">${SH.users}</span>
+      </div>
+      <div class="nf02-rail-spacer"></div>
+      <div class="nf02-me">P</div>
+    </div>` },
+    { id: 'n02-header', name: '对话顶部栏', x: 88, y: 0, w: 1352, h: 78, html: `<div class="nf nf02 nf02-header">
+      <div class="nf02-head-left"><h2>与 Mira 的对话</h2><span class="nf02-online">在线 · 正在看 6 个事项</span></div>
+      <div class="nf02-context">
+        <span class="nf02-chip"><b>北美新品计划</b> ×</span>
+        <span class="nf02-chip">6 个事项</span>
+        <span class="nf02-chip" style="background:#fffdf8"><span class="av av-research" style="width:18px;height:18px;font-size:9px">研</span>选品调研</span>
+      </div>
+      <div class="nf02-head-right"><span>导出摘要</span><span>清空上下文</span></div>
+    </div>` },
+    { id: 'n02-chatlog', name: '对话流与事项卡片', x: 274, y: 98, w: 980, h: 706, html: `<div class="nf nf02 nf02-chat">
+      <div class="nf02-day">今天 · 09:12 · 北美新品计划</div>
+      <div class="nf02-msg user">
+        <div class="nf02-msg-body"><div class="nf02-name">Pat · 你</div><div class="nf02-bubble">帮我看下北美新品计划，今天该先推进什么？</div></div>
+      </div>
+      <div class="nf02-msg">
+        <div class="nf02-msg-av">M</div>
+        <div class="nf02-msg-body">
+          <div class="nf02-name">Mira Bot · 刚刚</div>
+          <div class="nf02-bubble">
+            先确认选品调研的结论，再让电商运营补齐上架文案；产品落地页可以并行推进。评审 Elio 产品页还缺你定优先级。
+            <div class="nf02-rich">
+              <div class="nf02-rich-top">
+                <span class="av av-research">研</span>
+                <div class="nf02-rich-title"><strong>宠物饮水机亚马逊选品调研</strong><span>选品调研 · 等你确认 · 2.4 MB 报告</span></div>
+                <div class="nf02-prog"><b>86%</b><span>已完成</span></div>
+              </div>
+              <div class="nf02-rich-actions"><span class="nf02-primary">确认结论 ${SH.arrow}</span><span class="nf02-ghost">先看调研报告</span><span class="nf02-ghost" style="border-color:transparent;padding-left:2px">查看 2 条引用</span></div>
+            </div>
+            <div class="nf02-mini-pair">
+              <div class="nf02-mini">
+                <div class="nf02-mini-head"><span class="av av-commerce">商</span>电商运营 · 进行中</div>
+                <h5>完成新品上架文案与关键词</h5>
+                <p>正在等调研结论解锁卖点</p>
+                <div class="nf02-bar"><i style="width:64%"></i></div>
+              </div>
+              <div class="nf02-mini">
+                <div class="nf02-mini-head"><span class="av av-product">产</span>产品研发 · 进行中</div>
+                <h5>设计产品落地页与卖点结构</h5>
+                <p>首屏结构已完成，详情页编排中</p>
+                <div class="nf02-bar"><i style="width:42%;background:#356859"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nf02-msg">
+        <div class="nf02-msg-av">M</div>
+        <div class="nf02-msg-body">
+          <div class="nf02-name">Mira Bot · 补充</div>
+          <div class="nf02-bubble">
+            昨晚的自动简报也跑完了：
+            <div class="nf02-digest">
+              <span class="nf02-digest-ico">${SH.bolt}</span>
+              <div class="nf02-digest-main"><strong>每日店铺经营简报</strong><span>每天 09:00 · 已运行 46 次 · 订单 +12%，广告 ACOS 稳定</span></div>
+              <div class="nf02-bars"><i style="height:10px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:21px"></i><i style="height:18px"></i><i style="height:27px"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nf02-msg">
+        <div class="nf02-msg-av">M</div>
+        <div class="nf02-msg-body"><div class="nf02-typing"><i></i><i></i><i></i><span>正在整理「竞品评论痛点归类」与 6 份文件…</span></div></div>
+      </div>
+    </div>` },
+    { id: 'n02-composer', name: '输入区与建议动作', x: 274, y: 822, w: 980, h: 126, html: `<div class="nf nf02">
+      <div class="nf02-suggest">
+        <span>${SH.check} 确认选品结论</span>
+        <span>${SH.file} 列出相关文件</span>
+        <span>${SH.bolt} 暂停自动简报</span>
+        <span>${SH.plus} 新建事项</span>
+      </div>
+      <div class="nf02-composer">
+        <span class="plus">${SH.plus}</span>
+        <span class="placeholder">继续和 Mira 说，或直接让她推进…</span>
+        <span class="tools">${SH.clip}${SH.mic}</span>
+        <span class="nf02-send">${SH.send}</span>
+      </div>
+      <div class="nf02-footnote"><span>Mira 会先给出计划，涉及修改或外发前再向你确认</span><span><span class="sample">示例 · 演示数据</span></span></div>
+    </div>` }
+  ]
+});
+
+/* ---- 03-week.js ---- */
+(function () {
+  const hours = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+  const times = hours.map((h) => `<div class="nf03-time">${h}</div>`).join('');
+  const ev = (hour, min, durMin, tone, time, name, metaHtml, extra = '') => {
+    const top = ((hour - 8) + min / 60) * 57.33;
+    const h = (durMin / 60) * 57.33;
+    return `<div class="nf03-ev ${tone} ${extra}" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px"><span class="t">${time}</span><span class="n">${name}</span>${metaHtml || ''}</div>`;
+  };
+  const meta = (tone, text, pct) => `<div class="meta"><span class="av av-${tone}">${({research:'研',product:'产',commerce:'商',mira:'M',team:'团'})[tone]}</span>${text}</div>${pct != null ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}`;
+  const days = [
+    { dow: '周一', date: '16', sub: '4 项', cls: '', events:
+      ev(9,0,45,'auto','09:00','每日店铺经营简报','<div class="meta">每天 09:00 · 已运行 46 次</div>') +
+      ev(10,0,120,'gold','10:00','整理本周店铺经营数据', meta('commerce','电商运营 · 12%',12)) },
+    { dow: '周二', date: '17', sub: '3 项', cls: '', events:
+      ev(9,30,150,'blue','09:30','宠物饮水机亚马逊选品调研', meta('research','选品调研 · 待确认',86)) +
+      ev(14,0,45,'auto','14:00','竞品价格监测','<div class="meta">每 4 小时 · 已运行 128 次</div>') },
+    { dow: '周三', date: '18', sub: '3 项', cls: '', events:
+      ev(10,0,120,'plum','10:00','设计产品落地页与卖点结构', meta('product','产品研发 · 42%',42)) +
+      ev(15,0,45,'auto','15:00','库存补货预警','<div class="meta">每天 08:30 · 已运行 32 次</div>') },
+    { dow: '周四', date: '19', sub: '今天 · 2 项', cls: 'today', events:
+      `<div class="nf03-now"><span>10:24</span></div>` +
+      ev(9,0,150,'terra','09:00','完成新品上架文案与关键词', meta('commerce','电商运营 · 64%',64)) +
+      ev(13,30,45,'auto','13:30','竞品价格监测','<div class="meta">每 4 小时 · 已运行 128 次</div>') },
+    { dow: '周五', date: '20', sub: '2 项', cls: '', events:
+      ev(11,0,90,'dash','11:00','评审并优化 Elio 产品页面', meta('mira','Mira Bot · 待启动',0)) +
+      ev(15,0,45,'auto paused','15:00','每周用户评论洞察','<div class="meta">已暂停 · 每周一 10:00</div>') },
+    { dow: '周六', date: '21', sub: '1 项', cls: '', events:
+      ev(9,0,90,'sage done','09:00','竞品评论痛点归类', meta('research','选品调研 · 已完成',100)) },
+    { dow: '周日', date: '22', sub: '留白', cls: '', events: `<div class="sun-empty">今天留白</div>` }
+  ];
+  const cols = days.map((d) => `<div class="nf03-col ${d.cls}">${d.events}</div>`).join('');
+  const heads = days.map((d) => `<div class="nf03-dayhead ${d.cls}"><span class="dow">${d.dow}</span><span class="date">${d.date}</span><span class="sub">${d.sub}</span></div>`).join('');
+
+  window.NEW_FRAMES.push({
+    id: 'new-03', no: 'NEW 03', name: '七日时间墙', en: 'Week Planner', mood: '规划感 · 纸质日程 · 一目一周',
+    summary: '时间轴优先：一周七日的时间网格，事项与自动化按时间块落位，红线和“今天”列把当下钉在视线中心。',
+    bg: '#f3f0e8',
+    layers: [
+      { id: 'n03-bg', name: '背景 · 暖灰桌面', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf03 nf03-bg"></div>` },
+      { id: 'n03-head', name: '页头 · 周标题与视图切换', x: 54, y: 40, w: 1332, h: 62, html: `<div class="nf nf03 nf03-head">
+        <div class="nf03-title"><h1>第 47 周</h1><span>11月16日 — 11月22日 · 6 个事项 · 4 条自动化</span></div>
+        <div class="nf03-seg"><b>日</b><b class="on">周</b><b>月</b><b>列表</b></div>
+        <div class="nf03-head-right">
+          <div class="nf03-avs"><span class="av av-mira">M</span><span class="av av-research">研</span><span class="av av-product">产</span><span class="av av-commerce">商</span></div>
+          <span class="nf03-new">${SH.plus} 新建事项</span>
+        </div>
+      </div>` },
+      { id: 'n03-cal', name: '周历网格与时间块', x: 54, y: 124, w: 1332, h: 760, html: `<div class="nf nf03 nf03-cal">
+        <div class="nf03-corner">GMT+8</div>${heads}
+        <div class="nf03-times">${times}</div>
+        <div class="nf03-cols">${cols}</div>
+      </div>` },
+      { id: 'n03-foot', name: '底栏 · 图例与示例标记', x: 54, y: 902, w: 1332, h: 32, html: `<div class="nf nf03 nf03-foot">
+        <div class="nf03-legend">
+          <span><i style="background:#35507a"></i>进行中 / 待确认</span>
+          <span><i style="background:#c06a4a"></i>进行中 · 今日</span>
+          <span><i style="background:#6b5b8e"></i>并行推进</span>
+          <span><i style="background:#4f7c6a"></i>已完成</span>
+          <span><i style="background:#9c9483"></i>自动化 / 待启动</span>
+        </div>
+        <div><b>示例</b> · 数据来自 Mira 演示工作区 · 时间块为展示排期</div>
+      </div>` }
+    ]
+  });
+})();
+
+/* ---- 04-atlas.js ---- */
+(function () {
+  const geo = `<svg class="geo" viewBox="0 0 940 740" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="isleShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#244234" flood-opacity=".18"/></filter>
+      <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="8" stroke="#9c8b69" stroke-width="1" opacity=".35"/></pattern>
+    </defs>
+    <!-- sea contours -->
+    <path d="M 20 90 C 220 20 420 40 520 105 C 640 180 860 10 930 150" stroke="#6f9585" stroke-width="1.2" opacity=".35"/>
+    <path d="M -10 660 C 190 600 360 700 540 660 C 680 628 860 690 960 620" stroke="#6f9585" stroke-width="1.2" opacity=".35"/>
+    <path d="M 660 220 C 760 200 860 260 900 360 C 930 440 880 500 800 510" stroke="#6f9585" stroke-width="1.2" opacity=".3" stroke-dasharray="3 7"/>
+    <path d="M 30 500 C 120 480 190 520 260 600" stroke="#6f9585" stroke-width="1.2" opacity=".3" stroke-dasharray="3 7"/>
+    <!-- main island -->
+    <path d="M 68 318 C 60 236 122 158 218 140 C 296 82 420 100 482 150 C 568 120 678 172 700 270 C 738 350 688 438 612 480 C 572 550 470 590 372 562 C 270 592 160 542 110 462 C 70 412 60 360 68 318 Z" fill="#f2e7cf" stroke="#8f7c59" stroke-width="2.2" filter="url(#isleShadow)"/>
+    <path d="M 108 322 C 104 258 154 194 230 178 C 300 128 406 142 464 186 C 540 160 632 200 654 278 C 686 340 646 412 584 448 C 548 506 464 538 382 516 C 296 540 204 500 162 436 C 130 394 118 356 108 322 Z" fill="none" stroke="#b7a27c" stroke-width="1.2" stroke-dasharray="4 5" opacity=".8"/>
+    <path d="M 165 352 C 170 286 240 238 316 242 C 380 206 470 224 512 272 C 560 236 618 264 622 322 C 636 372 600 420 552 440 C 520 484 450 496 392 476 C 326 494 254 464 220 418 C 188 398 170 378 165 352 Z" fill="url(#hatch)" opacity=".55"/>
+    <!-- island 2 -->
+    <path d="M 778 70 C 808 34 886 34 922 68 C 950 98 936 148 898 164 C 848 184 790 164 770 128 C 756 108 762 88 778 70 Z" fill="#f2e7cf" stroke="#8f7c59" stroke-width="2.2" filter="url(#isleShadow)"/>
+    <path d="M 792 78 C 816 52 872 50 904 74 C 922 96 910 132 884 144 C 846 156 802 144 786 116 C 776 100 780 88 792 78 Z" fill="none" stroke="#b7a27c" stroke-width="1.2" stroke-dasharray="4 5" opacity=".8"/>
+    <!-- island 3 -->
+    <path d="M 770 548 C 800 502 888 500 922 540 C 948 580 930 640 880 660 C 830 680 776 650 760 610 C 752 586 756 566 770 548 Z" fill="#f2e7cf" stroke="#8f7c59" stroke-width="2.2" filter="url(#isleShadow)"/>
+    <path d="M 786 554 C 810 522 870 518 898 548 C 918 576 902 620 864 634 C 826 646 790 624 780 596 C 772 580 778 564 786 554 Z" fill="none" stroke="#b7a27c" stroke-width="1.2" stroke-dasharray="4 5" opacity=".8"/>
+    <!-- lighthouse islet -->
+    <path d="M 16 590 C 36 556 98 548 132 576 C 158 602 142 646 98 656 C 54 666 12 636 16 590 Z" fill="#f2e7cf" stroke="#8f7c59" stroke-width="2" filter="url(#isleShadow)"/>
+    <!-- routes -->
+    <path d="M 155 265 C 205 310 250 360 330 395" stroke="#557c6b" stroke-width="2" stroke-dasharray="6 7"/>
+    <path d="M 330 395 C 390 315 435 250 545 250" stroke="#557c6b" stroke-width="2" stroke-dasharray="6 7"/>
+    <path d="M 545 250 C 610 305 600 360 585 395" stroke="#557c6b" stroke-width="2" stroke-dasharray="6 7"/>
+    <path d="M 585 395 C 460 455 280 390 155 265" stroke="#557c6b" stroke-width="1.6" stroke-dasharray="3 7" opacity=".75"/>
+    <path d="M 330 395 C 470 250 650 120 840 92" stroke="#c56a4a" stroke-width="1.8" stroke-dasharray="5 7" opacity=".8"/>
+    <path d="M 585 395 C 690 470 760 530 845 560" stroke="#557c6b" stroke-width="1.8" stroke-dasharray="5 7" opacity=".8"/>
+    <path d="M 120 590 C 210 600 270 520 330 395" stroke="#8a7a5d" stroke-width="1.4" stroke-dasharray="2 7" opacity=".7"/>
+    <!-- lighthouse -->
+    <g transform="translate(62,560)">
+      <path d="M 6 38 L 12 10 L 20 10 L 26 38 Z" fill="#f6ecd6" stroke="#3e5748" stroke-width="2"/>
+      <rect x="10" y="15" width="12" height="6" fill="#c56a4a"/>
+      <rect x="9" y="5" width="14" height="7" rx="1.5" fill="#f0c36a" stroke="#3e5748" stroke-width="2"/>
+      <path d="M 7 5 L 25 5 L 16 -3 Z" fill="#3e5748"/>
+      <path d="M 26 8 L 46 2 M 26 11 L 48 18" stroke="#f0c36a" stroke-width="2" opacity=".85"/>
+    </g>
+    <!-- compass rose tiny waves -->
+    <path d="M 640 610 q 8 -6 16 0 t 16 0 t 16 0" stroke="#6c9383" stroke-width="1.4" opacity=".6"/>
+    <path d="M 676 640 q 8 -6 16 0 t 16 0" stroke="#6c9383" stroke-width="1.4" opacity=".45"/>
+    <path d="M 46 160 q 8 -6 16 0 t 16 0" stroke="#6c9383" stroke-width="1.4" opacity=".45"/>
+  </svg>`;
+
+  const tag = (x, y, w, cls, code, title, meta, pct) => `<div class="nf04-tag ${cls}" style="left:${x}px;top:${y}px;width:${w}px">
+    <div class="code"><span>${code}</span><span class="pct">${pct}</span></div>
+    <strong>${title}</strong>
+    <span class="meta">${meta}</span>
+  </div>`;
+  const boat = (x, y, tone, initial, label) => `<div class="nf04-boat" style="left:${x}px;top:${y}px"><span class="av av-${tone}">${initial}</span>${label}</div>`;
+
+  window.NEW_FRAMES.push({
+    id: 'new-04', no: 'NEW 04', name: '群岛地图', en: 'Archipelago Atlas', mood: '探索 · 手绘制图 · 全局空间',
+    summary: '空间地图：把项目画成群岛、事项画成登陆点、自动化画成灯塔；海图与航线让整体进度变成一次探索。',
+    bg: '#dbe7df',
+    layers: [
+      { id: 'n04-bg', name: '背景 · 海图底纹', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf04 nf04-bg"></div>` },
+      { id: 'n04-title', name: '地图标题框', x: 54, y: 44, w: 560, h: 118, html: `<div class="nf nf04 nf04-cartouche">
+        <div class="k">MIRA ARCHIPELAGO · FIELD MAP NO. 02</div>
+        <h1>工作群岛图</h1>
+        <p>6 个事项 · 3 座项目岛 · 1 座自动化灯塔 · 5 位同行者</p>
+      </div>` },
+      { id: 'n04-compass', name: '罗盘', x: 1294, y: 46, w: 88, h: 88, html: `<div class="nf nf04 nf04-compass">
+        <svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="34" stroke="#8f7c59" stroke-width="1" fill="none"/><circle cx="45" cy="45" r="25" stroke="#b9a37c" stroke-width="1" stroke-dasharray="2 4" fill="none"/><path d="M45 10 L51 39 L45 45 L39 39 Z" fill="#c56a4a"/><path d="M45 80 L39 51 L45 45 L51 51 Z" fill="#3e5748"/><path d="M10 45 L39 39 L45 45 L39 51 Z M80 45 L51 51 L45 45 L51 39 Z" fill="#b7a27c"/></svg>
+        <span style="top:2px;left:50%;transform:translateX(-50%)">N</span>
+      </div>` },
+      { id: 'n04-map', name: '群岛、登陆点与航线', x: 80, y: 130, w: 940, h: 740, html: `<div class="nf nf04 nf04-map">
+        ${geo}
+        <label class="sea" style="left:688px;top:326px;transform:rotate(78deg)">新 品 海 峡</label>
+        <label class="sea" style="left:674px;top:604px">洞 察 湾</label>
+        <label class="sea" style="left:318px;top:618px">补 给 航 道</label>
+        <label class="isle" style="left:170px;top:508px"><small>ISLE 01 · 4 WORKS</small>北美新品计划</label>
+        <label class="isle" style="left:784px;top:40px"><small>ISLE 02 · 1 WORK</small>店铺周报</label>
+        <label class="isle" style="left:772px;top:514px;font-size:16px"><small>ISLE 03 · 1 WORK</small>用户洞察</label>
+        <label class="isle" style="left:24px;top:668px;font-size:15px"><small>LIGHTHOUSE</small>自动化灯塔</label>
+        <!-- pins -->
+        <span class="nf04-pin plan" style="left:155px;top:265px">01</span>
+        <span class="nf04-pin hot" style="left:330px;top:395px">02</span>
+        <span class="nf04-pin" style="left:585px;top:395px">03</span>
+        <span class="nf04-pin" style="left:545px;top:250px">04</span>
+        <span class="nf04-pin" style="left:840px;top:92px">05</span>
+        <span class="nf04-pin done" style="left:862px;top:582px">06</span>
+        <!-- tags -->
+        ${tag(60, 112, 214, '', 'W01 · 规划中', '评审并优化 Elio 产品页面', '<span class="av av-mira">M</span>Mira Bot · 0%', '0%')}
+        ${tag(244, 432, 266, 'hot', 'W02 · 待你确认', '宠物饮水机亚马逊选品调研', '<span class="av av-research">研</span>选品调研 · 86%', '86%')}
+        ${tag(514, 430, 212, '', 'W03 · 进行中', '完成新品上架文案与关键词', '<span class="av av-commerce">商</span>电商运营 · 64%', '64%')}
+        ${tag(556, 164, 206, '', 'W04 · 进行中', '设计产品落地页与卖点结构', '<span class="av av-product">产</span>产品研发 · 42%', '42%')}
+        ${tag(756, 118, 176, '', 'W05 · 规划中', '整理本周店铺经营数据', '<span class="av av-commerce">商</span>电商运营 · 12%', '12%')}
+        ${tag(758, 592, 176, '', 'W06 · 已完成', '竞品评论痛点归类', '<span class="av av-research">研</span>选品调研 · 100%', '100%')}
+        <!-- boats / companions -->
+        ${boat(214, 190, 'mira', 'M', 'Mira Bot 领航')}
+        ${boat(372, 336, 'research', '研', '选品调研')}
+        ${boat(610, 298, 'product', '产', '产品研发')}
+        ${boat(622, 334, 'commerce', '商', '电商运营')}
+        ${boat(690, 458, 'team', '团', '电商新品团队')}
+      </div>` },
+      { id: 'n04-detail', name: '右侧卡片 · 当前登陆点', x: 1050, y: 164, w: 336, h: 242, html: `<div class="nf nf04 nf04-card">
+        <div class="eyebrow"><span>CURRENT LANDING · 当前登陆点</span><span class="sample">示例</span></div>
+        <h3>宠物饮水机亚马逊选品调研</h3>
+        <div class="row"><span class="av av-research">研</span><span>选品调研 · 北美新品计划 · 2.4 MB 报告</span></div>
+        <div class="progress-line"><div class="bar"><i style="width:86%"></i></div><b>86%</b></div>
+        <div class="row" style="gap:6px;font-size:11px">预计今天 12:00 前确认，解锁上架文案</div>
+        <div class="cta-row"><span class="cta">确认结论 ${SH.arrow}</span><span class="cta ghost">先看报告</span></div>
+      </div>` },
+      { id: 'n04-auto', name: '右侧卡片 · 自动化灯塔', x: 1050, y: 426, w: 336, h: 238, html: `<div class="nf nf04 nf04-card" style="padding:14px 17px">
+        <div class="eyebrow"><span>AUTOMATION LIGHTHOUSE · 4 条航线</span></div>
+        <div style="margin-top:7px">
+          <div class="nf04-auto-row"><span class="nf04-beacon">${SH.bolt}</span><div class="main"><strong>每日店铺经营简报</strong><span>每天 09:00 · 已运行 46 次</span></div><span class="state">运行中</span></div>
+          <div class="nf04-auto-row"><span class="nf04-beacon">${SH.bolt}</span><div class="main"><strong>竞品价格监测</strong><span>每 4 小时 · 已运行 128 次</span></div><span class="state">运行中</span></div>
+          <div class="nf04-auto-row"><span class="nf04-beacon">${SH.bolt}</span><div class="main"><strong>库存补货预警</strong><span>每天 08:30 · 已运行 32 次</span></div><span class="state">运行中</span></div>
+          <div class="nf04-auto-row off"><span class="nf04-beacon">${SH.pause}</span><div class="main"><strong>每周用户评论洞察</strong><span>每周一 10:00 · 已运行 12 次</span></div><span class="state">已暂停</span></div>
+        </div>
+      </div>` },
+      { id: 'n04-files', name: '右侧卡片 · 随行补给文件', x: 1050, y: 672, w: 336, h: 206, html: `<div class="nf nf04 nf04-card" style="padding:14px 17px">
+        <div class="eyebrow"><span>SUPPLY CRATES · 随行补给 6 份</span></div>
+        <div style="margin-top:6px">
+          <div class="nf04-file-row"><span class="kind">文</span>宠物饮水机选品调研报告<span class="size">2.4 MB</span></div>
+          <div class="nf04-file-row"><span class="kind">表</span>亚马逊美国站关键词清单<span class="size">864 KB</span></div>
+          <div class="nf04-file-row"><span class="kind">图</span>新品首图与详情页结构<span class="size">12.8 MB</span></div>
+          <div class="nf04-file-row"><span class="kind">演</span>北美新品立项汇报<span class="size">6.2 MB</span></div>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:#4f6656;font-weight:600">查看全部 6 份补给 →</div>
+      </div>` },
+      { id: 'n04-legend', name: '底部图例', x: 80, y: 882, w: 640, h: 38, html: `<div class="nf nf04"><div class="nf04-legend">
+        <b><i></i>待启动 / 规划中</b><b><i class="hot"></i>等你确认</b><b><i class="done"></i>已完成</b><b><i class="line"></i>推进航线</b><b>示例 · 演示数据</b>
+      </div></div>` }
+    ]
+  });
+})();
+
+/* ---- 05-files.js ---- */
+(function () {
+  const file = (sel, tone, ext, art, name, meta, toneAv, initial, owner, state, stateCls) => `
+    <div class="nf05-file ${sel ? 'sel' : ''}">
+      <div class="nf05-thumb ${tone}">
+        <span class="ext">${ext}</span>
+        ${art}
+        <div class="lines"><i style="width:58px"></i><i style="width:36px"></i><i style="width:46px"></i></div>
+      </div>
+      <h4>${name}</h4>
+      <div class="nf05-file-meta"><span>${meta}</span><span>${sel ? '已选中' : ''}</span></div>
+      <div class="nf05-file-owner"><span class="av av-${toneAv}">${initial}</span><span>${owner}</span><span class="state ${stateCls}">${state}</span></div>
+    </div>`;
+
+  const artDoc = `<div class="big">${SH.file}</div>`;
+  const artSheet = `<div style="position:absolute;inset:14px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${Array.from({length:16},(_,i)=>`<i style="display:block;border-radius:2px;background:${i%5===0?'rgba(61,112,91,.45)':'rgba(61,112,91,.18)'};height:10px"></i>`).join('')}</div><div style="position:absolute;left:14px;bottom:10px;font-family:Menlo,monospace;font-size:9px;color:#3d705b;opacity:.8">A1  ·  关键词   ·   64</div>`;
+  const artImg = `<div style="position:absolute;inset:10px 14px;border-radius:5px;background:linear-gradient(135deg,#f3cbb4 0 38%,#f6e7d8 38% 58%,#b8d1c2 58% 100%);display:grid;place-items:center"><div style="width:38px;height:56px;border-radius:8px 8px 10px 10px;background:#fff8ed;border:1px solid #c9a487;box-shadow:0 5px 10px rgba(120,70,40,.18)"></div></div>`;
+  const artSlide = `<div style="position:absolute;inset:12px 16px;border-radius:5px;background:#fffaf5;border:1px solid #d9c6d9;display:flex;flex-direction:column;justify-content:center;padding:0 12px;gap:5px"><i style="display:block;height:8px;width:70%;background:#6b598e;border-radius:2px;opacity:.75"></i><i style="display:block;height:5px;width:50%;background:#9b8bb8;border-radius:2px"></i><i style="display:block;height:5px;width:62%;background:#cdbfe0;border-radius:2px"></i></div>`;
+
+  window.NEW_FRAMES.push({
+    id: 'new-05', no: 'NEW 05', name: '桌面文件舱', en: 'Retro File Desk', mood: '复古桌面 · 整理控 · 文件优先',
+    summary: '文件管理器隐喻：把 6 份工作文件当作桌面大图标，项目是文件夹、自动化是底部快捷方式，双击即可打开。',
+    bg: '#d5dce2',
+    layers: [
+      { id: 'n05-bg', name: '背景 · 冷灰桌面', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf05 nf05-bg"></div>` },
+      { id: 'n05-window', name: '文件舱窗口与侧栏', x: 50, y: 46, w: 1340, h: 868, html: `<div class="nf nf05 nf05-window" style="width:1340px;height:868px">
+        <div class="nf05-titlebar">
+          <div class="nf05-lights"><i></i><i></i><i></i></div>
+          <div class="nf05-title">Mira 文件舱 — 北美新品计划</div>
+          <div class="nf05-tb-right"><span>${SH.search}</span><span>${SH.more}</span></div>
+        </div>
+        <div class="nf05-toolbar">
+          <span class="nf05-navbtn">‹</span><span class="nf05-navbtn">›</span>
+          <div class="nf05-path"><span>${SH.folder}</span><span>工作区</span><span class="sep">›</span><span>北美新品计划</span><span class="sep">›</span><b>全部文件</b></div>
+          <div class="nf05-search">${SH.search}<span>搜索文件、事项或成员…</span></div>
+          <div class="nf05-viewbtns"><span class="on">${SH.grid}</span><span>${SH.menu}</span></div>
+        </div>
+        <div class="nf05-body">
+          <div class="nf05-sidebar">
+            <div class="nf05-side-title">收藏位置</div>
+            <div class="nf05-side-item on"><span class="ico">${SH.folder}</span>全部文件<span class="count">6</span></div>
+            <div class="nf05-side-item"><span class="ico">${SH.clock}</span>进行中<span class="count">2</span></div>
+            <div class="nf05-side-item"><span class="ico">${SH.bell}</span>待确认<span class="count">1</span></div>
+            <div class="nf05-side-item"><span class="ico">${SH.check}</span>已完成<span class="count">1</span></div>
+            <div class="nf05-side-sec">
+              <div class="nf05-side-title">项目文件夹</div>
+              <div class="nf05-side-item"><span class="nf05-dot" style="background:#35507a"></span>北美新品计划<span class="count">4</span></div>
+              <div class="nf05-side-item"><span class="nf05-dot" style="background:#c06a4a"></span>店铺周报<span class="count">1</span></div>
+              <div class="nf05-side-item"><span class="nf05-dot" style="background:#4f7c6a"></span>用户洞察<span class="count">1</span></div>
+              <div class="nf05-side-item"><span class="nf05-dot" style="background:#8c7aa8"></span>自动化<span class="count">4</span></div>
+            </div>
+            <div class="nf05-side-sec">
+              <div class="nf05-side-title">成员共享</div>
+              <div class="nf05-side-item"><span class="av av-mira" style="width:20px;height:20px;font-size:9px">M</span>Mira Bot</div>
+              <div class="nf05-side-item"><span class="av av-research" style="width:20px;height:20px;font-size:9px">研</span>选品调研</div>
+              <div class="nf05-side-item"><span class="av av-commerce" style="width:20px;height:20px;font-size:9px">商</span>电商运营</div>
+            </div>
+            <div class="nf05-meter">文件舱容量 · 27.1 MB / 50 MB<div class="bar"><i></i></div></div>
+          </div>
+          <div class="nf05-main"></div>
+        </div>
+        <div class="nf05-statusbar"><span>6 个对象 · 已选 1 项 · 共 27.1 MB</span><span>示例 · 数据来自 Mira 演示工作区</span></div>
+      </div>` },
+      { id: 'n05-files', name: '文件图标网格', x: 300, y: 196, w: 1040, h: 506, html: `<div class="nf nf05 nf05-files">
+        <div class="nf05-files-head"><h3>全部文件 <span style="font-weight:400;color:#8a98a5">· 按更新时间排序</span></h3><span>最近更新：10 分钟前</span></div>
+        <div class="nf05-grid">
+          ${file(true, 'doc', 'DOC', artDoc, '宠物饮水机选品调研报告', '文档 · 2.4 MB · 10 分钟前', 'research', '研', '选品调研', '待确认', 'warn')}
+          ${file(false, 'sheet', 'XLS', artSheet, '亚马逊美国站关键词清单', '表格 · 864 KB · 28 分钟前', 'commerce', '商', '电商运营', '进行中', '')}
+          ${file(false, 'img', 'IMG', artImg, '新品首图与详情页结构', '图片 · 12.8 MB · 1 小时前', 'product', '产', '产品研发', '进行中', '')}
+          ${file(false, 'slide', 'PPT', artSlide, '北美新品立项汇报', '演示 · 6.2 MB · 昨天 16:20', 'mira', 'M', 'Mira Bot', '规划中', '')}
+          ${file(false, 'sheet', 'XLS', artSheet, '店铺第 46 周经营数据', '表格 · 1.1 MB · 周一 09:30', 'commerce', '商', '电商运营', '规划中', '')}
+          ${file(false, 'doc', 'DOC', artDoc, '用户评论洞察与产品机会', '文档 · 3.7 MB · 11月16日', 'research', '研', '选品调研', '已完成', 'ok')}
+        </div>
+      </div>` },
+      { id: 'n05-shelf', name: '自动化快捷方式架', x: 300, y: 748, w: 1040, h: 96, html: `<div class="nf nf05 nf05-shelf">
+        <div class="nf05-shelf-label"><b>自动化快捷方式</b>4 个后台任务</div>
+        <div class="nf05-auto"><span class="ico">${SH.bolt}</span><div class="txt"><strong>每日店铺经营简报</strong><span>每天 09:00 · 46 次</span></div></div>
+        <div class="nf05-auto"><span class="ico">${SH.search}</span><div class="txt"><strong>竞品价格监测</strong><span>每 4 小时 · 128 次</span></div></div>
+        <div class="nf05-auto"><span class="ico">${SH.bell}</span><div class="txt"><strong>库存补货预警</strong><span>每天 08:30 · 32 次</span></div></div>
+        <div class="nf05-auto off"><span class="ico">${SH.pause}</span><div class="txt"><strong>每周用户评论洞察</strong><span>已暂停 · 12 次</span></div></div>
+      </div>` }
+    ]
+  });
+})();
+
+/* ---- 06-whiteboard.js ---- */
+window.NEW_FRAMES.push({
+  id: 'new-06', no: 'NEW 06', name: '共创白板', en: 'Whiteboard Jam', mood: '随性 · 手写便利贴 · 协作现场',
+  summary: '无限白板：事项变成手写便利贴和涂鸦箭头，文件、自动化、时间线自由散落，像一场正在进行的共创会。',
+  bg: '#fafaf7',
+  layers: [
+    { id: 'n06-bg', name: '背景 · 点阵白板', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf06 nf06-bg"></div>` },
+    { id: 'n06-topbar', name: '顶栏与白板工具条', x: 0, y: 0, w: 1440, h: 64, html: `<div class="nf nf06 nf06-topbar">
+      <div class="nf06-brand"><span class="logo">M</span>Mira 白板<span class="sub">/ 北美新品计划</span></div>
+      <div class="nf06-toolbar">
+        <span class="nf06-tool on">${SH.locate}</span><span class="nf06-tool">${SH.grid}</span><span class="nf06-tool">T</span><span class="nf06-tool">${SH.plus}</span><span class="nf06-tool">${SH.share}</span>
+        <span class="nf06-tool-sep"></span><span class="nf06-tool">${SH.calendar}</span><span class="nf06-tool">${SH.bolt}</span>
+      </div>
+      <div class="nf06-top-right">
+        <span class="nf06-editing">3 人正在编辑</span>
+        <div class="nf06-presence"><span class="av av-mira">M</span><span class="av av-research">研</span><span class="av av-commerce">商</span></div>
+        <span class="sample">示例</span>
+        <span class="nf06-share">${SH.share} 分享白板</span>
+      </div>
+    </div>` },
+    { id: 'n06-heading', name: '白板标题 · 北美新品计划', x: 66, y: 88, w: 600, h: 122, html: `<div class="nf nf06 nf06-heading">
+      <h1>北美新品计划 <span class="tagline">本周共创</span></h1>
+      <svg class="underline" viewBox="0 0 320 12" fill="none"><path d="M3 7 C 66 1, 130 11, 196 5 S 286 3, 317 7" stroke="#c65b3f" stroke-width="3.2" stroke-linecap="round"/><path d="M12 10 C 96 6, 190 11, 290 8" stroke="#c65b3f" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>
+      <p>6 件事 · 把「先做什么」贴出来，再一起投票</p>
+    </div>` },
+    { id: 'n06-notes', name: '事项便利贴与手绘连线', x: 64, y: 232, w: 760, h: 460, html: `<div class="nf nf06">
+      <svg class="nf06-doodle" style="left:0;top:0" width="760" height="460" viewBox="0 0 760 460" fill="none">
+        <defs><marker id="arr06" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 Z" fill="#4a473e"/></marker></defs>
+        <path d="M 208 118 C 220 110, 228 110, 238 108" stroke="#4a473e" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr06)"/>
+        <path d="M 468 112 C 492 104, 506 112, 520 118" stroke="#4a473e" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr06)"/>
+        <path d="M 352 214 C 348 224, 356 234, 366 242" stroke="#4a473e" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arr06)"/>
+        <ellipse cx="352" cy="110" rx="136" ry="104" stroke="#c65b3f" stroke-width="3" stroke-dasharray="9 6" opacity=".85" transform="rotate(3 352 110)"/>
+      </svg>
+      <div class="nf06-sticky gray" style="left:0;top:28px;width:204px;height:172px;transform:rotate(-3deg)">
+        <div class="st-top"><span>W01 · 规划中</span><span>01</span></div>
+        <h4 style="font-size:19px">评审并优化 Elio 产品页面</h4>
+        <div class="st-meta"><span class="av av-mira">M</span>Mira Bot · 待定优先级</div>
+        <span class="st-pct">0%</span>
+      </div>
+      <div class="nf06-sticky yellow" style="left:230px;top:2px;width:244px;height:204px;transform:rotate(1.8deg)">
+        <div class="st-top"><span>W02 · 待你确认</span><span>02</span></div>
+        <h4>宠物饮水机亚马逊选品调研</h4>
+        <div class="st-meta"><span class="av av-research">研</span>选品调研 · 结论已更新</div>
+        <span class="st-pct">86%</span>
+      </div>
+      <div class="nf06-cursor" style="left:400px;top:-8px">选品调研：结论已更新</div>
+      <div class="nf06-marker" style="left:356px;top:-34px">先看这个!</div>
+      <div class="nf06-sticky pink" style="left:514px;top:36px;width:222px;height:186px;transform:rotate(-2deg)">
+        <div class="st-top"><span>W03 · 进行中</span><span>03</span></div>
+        <h4 style="font-size:19px">完成新品上架文案与关键词</h4>
+        <div class="st-meta"><span class="av av-commerce">商</span>电商运营 · 等调研解锁</div>
+        <span class="st-pct">64%</span>
+      </div>
+      <div class="nf06-sticky blue" style="left:292px;top:242px;width:232px;height:178px;transform:rotate(1.4deg)">
+        <div class="st-top"><span>W04 · 进行中</span><span>04</span></div>
+        <h4 style="font-size:19px">设计产品落地页与卖点结构</h4>
+        <div class="st-meta"><span class="av av-product">产</span>产品研发 · 首屏已完成</div>
+        <span class="st-pct">42%</span>
+      </div>
+      <div class="nf06-sticky gray nf06-mini" style="left:292px;top:434px;width:250px;height:56px;transform:rotate(-1deg)">
+        <div class="st-top"><span>W05 · 规划中</span><span>12%</span></div>
+        <div class="mini-t">整理本周店铺经营数据 <em>电商运营</em></div>
+      </div>
+      <div class="nf06-sticky green nf06-mini" style="left:560px;top:430px;width:246px;height:56px;transform:rotate(1.2deg)">
+        <div class="st-top"><span>W06 · 已完成 ✓</span><span>100%</span></div>
+        <div class="mini-t">竞品评论痛点归类 <em>选品调研</em></div>
+      </div>
+    </div>` },
+    { id: 'n06-question', name: '投票白卡 · 本周押注', x: 858, y: 104, w: 362, h: 286, html: `<div class="nf nf06">
+      <div class="nf06-sticky white nf06-qnote" style="left:6px;top:6px;width:334px;height:252px">
+        <div class="st-top"><span>投票 · 3 人参与 · 还剩 1 天</span><span>${SH.chat}</span></div>
+        <h4>本周押注：先确认 86% 的调研，还是先补 64% 的文案？</h4>
+        <div class="nf06-votes"><i></i><i></i><i></i><span>3 票都投给「先确认调研」</span></div>
+        <div class="nf06-comment"><b>Mira Bot：</b>先确认调研能直接解锁文案卖点；落地页可以并行，不用等。</div>
+      </div>
+    </div>` },
+    { id: 'n06-files', name: '文件散落区', x: 850, y: 410, w: 510, h: 342, html: `<div class="nf nf06">
+      <div class="nf06-files-label" style="position:absolute;left:6px;top:0">文件散落区 <span>6 份，先贴 3 份常用的</span></div>
+      <div class="nf06-fcard" style="left:0;top:56px;transform:rotate(-2deg)">
+        <span class="ico">DOC</span><strong>宠物饮水机选品调研报告</strong><span>选品调研 · 2.4 MB · 10 分钟前</span>
+      </div>
+      <div class="nf06-fcard" style="left:238px;top:82px;transform:rotate(2deg)">
+        <span class="ico" style="background:#e8f1e9;border-color:#b7d0c0;color:#3d705b">XLS</span><strong>亚马逊美国站关键词清单</strong><span>电商运营 · 864 KB · 28 分钟前</span>
+      </div>
+      <div class="nf06-fcard" style="left:92px;top:158px;transform:rotate(-1deg)">
+        <span class="ico" style="background:#f5e8e2;border-color:#dbb6a7;color:#b06045">IMG</span><strong>新品首图与详情页结构</strong><span>产品研发 · 12.8 MB · 1 小时前</span>
+      </div>
+      <div class="nf06-marker" style="left:360px;top:176px;font-size:15px;transform:rotate(5deg)">汇报也在这 →</div>
+    </div>` },
+    { id: 'n06-auto', name: '自动化跑道', x: 66, y: 742, w: 680, h: 170, html: `<div class="nf nf06">
+      <div class="nf06-auto-title">自动化跑道 <span>4 个后台任务，暂时不用人盯</span></div>
+      <div class="nf06-track">
+        <svg class="nf06-doodle" style="left:0;top:0" width="670" height="94" viewBox="0 0 670 94" fill="none"><path d="M 12 30 C 120 2, 210 64, 330 26 S 520 4, 655 46" stroke="#9b9483" stroke-width="2" stroke-dasharray="3 8" stroke-linecap="round"/></svg>
+        <div class="nf06-pill" style="left:4px;top:10px"><span class="dot"></span>每日店铺经营简报 <small>09:00 · 46 次</small></div>
+        <div class="nf06-pill" style="left:222px;top:0"><span class="dot" style="background:#b36443"></span>竞品价格监测 <small>每 4h · 128 次</small></div>
+        <div class="nf06-pill" style="left:416px;top:18px"><span class="dot" style="background:#35507a"></span>库存补货预警 <small>08:30 · 32 次</small></div>
+        <div class="nf06-pill off" style="left:168px;top:48px"><span class="dot"></span>每周用户评论洞察 <small>已暂停 · 12 次</small></div>
+      </div>
+    </div>` },
+    { id: 'n06-timeline', name: '手绘周节奏', x: 764, y: 776, w: 588, h: 122, html: `<div class="nf nf06">
+      <div class="nf06-tl-title">这一周的节奏</div>
+      <div class="nf06-tl">
+        <div class="nf06-tl-day">周一<b>简报 + 周数据</b></div>
+        <div class="nf06-tl-day">周二<b>确认调研</b></div>
+        <div class="nf06-tl-day hot">周三<b>补齐文案</b></div>
+        <div class="nf06-tl-day">周四<b>落地页评审</b></div>
+        <div class="nf06-tl-day">周五<b>复盘评论</b></div>
+      </div>
+    </div>` }
+  ]
+});
+
+/* ---- 07-storyboard.js ---- */
+(function () {
+  const holes = Array.from({ length: 28 }, () => '<i></i>').join('');
+  const art1 = `<svg class="nf07-art-svg" viewBox="0 0 220 200" fill="none">
+    <path d="M30 24 L190 24 L164 152 L56 152 Z" fill="#f3ebd9" opacity=".5"/>
+    <ellipse cx="110" cy="176" rx="70" ry="10" fill="#24211c" opacity=".14"/>
+    <rect x="78" y="72" width="64" height="78" rx="13" fill="#2b3a34"/>
+    <rect x="86" y="90" width="48" height="36" rx="6" fill="#f0c36a" opacity=".9"/>
+    <path d="M110 72 C110 50 132 46 138 58 C130 60 122 64 118 72" stroke="#2b3a34" stroke-width="4" stroke-linecap="round"/>
+    <path d="M62 158 h96 l8 12 h-112 z" fill="#24211c"/>
+    <path d="M48 52 h22 M160 66 h16 M154 88 h22" stroke="#24211c" stroke-width="1.4" opacity=".45"/>
+    <circle cx="168" cy="44" r="4" fill="#c45f41"/>
+  </svg>`;
+  const art2 = `<svg class="nf07-art-svg" viewBox="0 0 220 200" fill="none">
+    <circle cx="108" cy="86" r="48" stroke="#2a2014" stroke-width="5" opacity=".85"/>
+    <circle cx="108" cy="86" r="34" stroke="#2a2014" stroke-width="1.6" stroke-dasharray="4 6" opacity=".7"/>
+    <path d="M144 122 L184 164" stroke="#2a2014" stroke-width="8" stroke-linecap="round"/>
+    <path d="M84 82 q 8 -12 18 0 t 18 0 t 18 0" stroke="#2a2014" stroke-width="3" stroke-linecap="round"/>
+    <path d="M86 96 q 8 -10 16 0 t 16 0 t 16 0" stroke="#2a2014" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+    <path d="M28 152 h164 M44 172 h132" stroke="#2a2014" stroke-width="1.4" opacity=".32"/>
+    <circle cx="42" cy="46" r="5" fill="#2a2014" opacity=".8"/><circle cx="176" cy="72" r="3" fill="#2a2014" opacity=".5"/>
+  </svg>`;
+
+  window.NEW_FRAMES.push({
+    id: 'new-07', no: 'NEW 07', name: '四幕分镜', en: 'Storyboard Reel', mood: '电影感 · 四幕叙事 · 强节奏',
+    summary: '故事板隐喻：把北美新品上市排成一场四幕电影，胶片条里的每一格都是一个镜头、一组事项和角色。',
+    bg: '#171614',
+    layers: [
+      { id: 'n07-bg', name: '背景 · 黑场与颗粒', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf07 nf07-bg"></div>` },
+      { id: 'n07-head', name: '片头信息', x: 58, y: 40, w: 1324, h: 104, html: `<div class="nf nf07 nf07-head">
+        <div>
+          <div class="nf07-kicker">MIRA PICTURES · INTERNAL SCREENING · REEL 02</div>
+          <h1>北美新品上市 · 四幕分镜</h1>
+        </div>
+        <div class="nf07-head-right">6 个事项 · 5 位角色 · 6 份道具文件<br><b>4 ACTS / 04:12</b><span class="sample">示例</span></div>
+      </div>` },
+      { id: 'n07-strip', name: '胶片条 · 四幕分镜', x: 54, y: 152, w: 1332, h: 648, html: `<div class="nf nf07 nf07-strip" style="width:1332px;height:648px">
+        <div class="nf07-holes top">${holes}</div>
+        <div class="nf07-panels">
+          <div class="nf07-panel nf07-p1">
+            <div class="act">ACT I · 立项</div><span class="num">01</span>
+            <div class="art">${art1}</div>
+            <div class="shot">
+              <h3>评审并优化<br>Elio 产品页面</h3>
+              <div class="meta"><span class="who"><span class="av av-mira">M</span>Mira Bot</span><span>规划中 · 0%</span></div>
+              <div class="pbar"><i style="width:2%"></i></div>
+            </div>
+          </div>
+          <div class="nf07-panel nf07-p2">
+            <div class="act">ACT II · 调研</div><span class="num">02</span>
+            <div class="art"><div style="text-align:center"><div class="big-num">86%</div><div class="big-cap">PET WATER FOUNTAIN</div><div style="margin-top:10px">${art2}</div></div></div>
+            <div class="stamp">等你确认</div>
+            <div class="shot">
+              <h3>宠物饮水机亚马逊选品调研</h3>
+              <div class="meta"><span class="who"><span class="av av-research">研</span>选品调研</span><span>待你确认 · 86%</span></div>
+              <div class="pbar"><i style="width:86%"></i></div>
+            </div>
+          </div>
+          <div class="nf07-panel nf07-p3 dark">
+            <div class="act">ACT III · 上新</div><span class="num">03</span>
+            <div class="nf07-p3-shots">
+              <div class="nf07-mini">
+                <div class="k"><span>SHOT 3A</span><span>64%</span></div>
+                <h4>完成新品上架文案与关键词</h4>
+                <div class="mm"><span class="av av-commerce">商</span>电商运营 · 进行中</div>
+                <div class="pbar"><i style="width:64%"></i></div>
+              </div>
+              <div class="nf07-mini">
+                <div class="k"><span>SHOT 3B</span><span>42%</span></div>
+                <h4>设计产品落地页与卖点结构</h4>
+                <div class="mm"><span class="av av-product">产</span>产品研发 · 进行中</div>
+                <div class="pbar"><i style="width:42%;background:#f0c36a"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="nf07-panel nf07-p4 dark">
+            <div class="act">ACT IV · 复盘</div><span class="num">04</span>
+            <div class="nf07-p3-shots">
+              <div class="nf07-mini">
+                <div class="k"><span>SHOT 4A</span><span>12%</span></div>
+                <h4>整理本周店铺经营数据</h4>
+                <div class="mm"><span class="av av-commerce">商</span>电商运营 · 规划中</div>
+                <div class="pbar"><i style="width:12%;background:#f0c36a"></i></div>
+              </div>
+              <div class="nf07-mini done">
+                <div class="k"><span>SHOT 4B</span><span>100%</span></div>
+                <h4>竞品评论痛点归类</h4>
+                <div class="mm"><span class="av av-research">研</span>选品调研 · 已完成</div>
+                <div class="pbar"><i style="width:100%;background:#f0c36a"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nf07-holes bottom">${holes}</div>
+      </div>` },
+      { id: 'n07-foot', name: '时间码、进度条与导演备注', x: 58, y: 826, w: 1324, h: 86, html: `<div class="nf nf07 nf07-foot">
+        <span class="nf07-play">${SH.play}</span>
+        <span class="nf07-tc">00:46 <span>/ 04:12</span></span>
+        <div class="nf07-scrub">
+          <div class="line"><i></i></div>
+          <div class="ticks">${Array.from({length: 21}, () => '<b></b>').join('')}</div>
+          <div class="labels"><span>ACT I 立项</span><span>ACT II 调研</span><span>ACT III 上新</span><span>ACT IV 复盘</span></div>
+        </div>
+        <div class="nf07-note"><b>导演备注：</b>先用第二幕的调研结论解锁第三幕文案；道具文件里的「选品调研报告」与「关键词清单」随时可调出。</div>
+      </div>` }
+    ]
+  });
+})();
+
+/* ---- 08-forms.js ---- */
+(function () {
+  const pinHoles = Array.from({ length: 24 }, () => '<i></i>').join('');
+  const rows = [
+    { no: 'W-01', title: '评审并优化 Elio 产品页面', sub: '北美新品计划 · Mira Bot', owner: 'Mira Bot', av: 'av-mira', ini: 'M', cls: 'plan', label: '规划中', pct: 0 },
+    { no: 'W-02', title: '宠物饮水机亚马逊选品调研', sub: '北美新品计划 · 选品调研', owner: '选品调研', av: 'av-research', ini: '研', cls: 'warn', label: '待确认', pct: 86 },
+    { no: 'W-03', title: '完成新品上架文案与关键词', sub: '北美新品计划 · 电商运营', owner: '电商运营', av: 'av-commerce', ini: '商', cls: 'run', label: '进行中', pct: 64 },
+    { no: 'W-04', title: '设计产品落地页与卖点结构', sub: '北美新品计划 · 产品研发', owner: '产品研发', av: 'av-product', ini: '产', cls: 'run', label: '进行中', pct: 42 },
+    { no: 'W-05', title: '整理本周店铺经营数据', sub: '店铺周报 · 电商运营', owner: '电商运营', av: 'av-commerce', ini: '商', cls: 'plan', label: '规划中', pct: 12 },
+    { no: 'W-06', title: '竞品评论痛点归类', sub: '用户洞察 · 选品调研', owner: '选品调研', av: 'av-research', ini: '研', cls: 'done', label: '已完成', pct: 100 }
+  ];
+  const blocks = (pct) => Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(pct / 10) ? 'on' : ''}"></i>`).join('');
+  const autos = [
+    { n: '每日店铺经营简报', s: '每天 09:00 · 已运行 46 次', tag: '开启', on: true },
+    { n: '竞品价格监测', s: '每 4 小时 · 已运行 128 次', tag: '开启', on: true },
+    { n: '库存补货预警', s: '每天 08:30 · 已运行 32 次', tag: '开启', on: true },
+    { n: '每周用户评论洞察', s: '每周一 10:00 · 已运行 12 次', tag: '暂停', on: false }
+  ];
+  const files = [
+    { n: '宠物饮水机选品调研报告', sz: '2.4 MB', on: true },
+    { n: '亚马逊美国站关键词清单', sz: '864 KB', on: true },
+    { n: '新品首图与详情页结构', sz: '12.8 MB', on: true },
+    { n: '北美新品立项汇报', sz: '6.2 MB', on: false },
+    { n: '店铺第 46 周经营数据', sz: '1.1 MB', on: false },
+    { n: '用户评论洞察与产品机会', sz: '3.7 MB', on: false }
+  ];
+
+  window.NEW_FRAMES.push({
+    id: 'new-08', no: 'NEW 08', name: '三联工单纸', en: 'Carbon Forms', mood: '档案感 · 连续打印纸 · 逐项核对',
+    summary: '把工作区印成一张三联复写工单：孔边走纸、表头字段、逐行事项与红色状态章，右侧附自动化与归档文件清单。',
+    bg: '#d7d2c7',
+    layers: [
+      { id: 'n08-bg', name: '背景 · 牛皮纸台面', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf08 nf08-bg"></div>` },
+      { id: 'n08-under', name: '底下的粉色与黄色复写联', x: 0, y: 0, w: 1440, h: 960, html: `<div class="nf nf08">
+        <div class="nf08-under nf08-pink"><b>第二联 · 仓库</b><br>北美新品计划 / 6 项<br>归档时间 2025-11-18<br>──────────<br>□ W-02 待确认（阻塞）</div>
+        <div class="nf08-under nf08-yellow"><b>第三联 · 财务</b><br>店铺周报 / 1 项<br>第 46 周 · 11 月<br>──────────<br>□ 自动化 4 条 · 开启 3</div>
+      </div>` },
+      { id: 'n08-sheet', name: '主工单纸 · 表头与六行事项', x: 64, y: 34, w: 1312, h: 844, html: `<div class="nf nf08 nf08-sheet">
+        <div class="nf08-pin">${pinHoles}</div>
+        <div class="nf08-pin right">${pinHoles}</div>
+        <div class="nf08-content">
+          <div class="nf08-head">
+            <div>
+              <div class="brand">MIRA WORKSPACE · WORK ORDER · FORM 08-C</div>
+              <h1>北美新品计划 · 工作事项工单<small>NORTH AMERICA LAUNCH</small></h1>
+            </div>
+            <div class="nf08-formno">
+              <b>NO. 0046</b>
+              2025-11-18 · 第 46 周<br>
+              <span class="sample">示例</span>
+            </div>
+          </div>
+          <div class="nf08-meta">
+            <div><label>PLAN / 计划</label><b>北美新品计划</b></div>
+            <div><label>ISSUE / 日期</label><b>11 月 18 日</b></div>
+            <div><label>OWNER / 协调人</label><b>Mira Bot · 3 个团队</b></div>
+            <div><label>ITEMS / 事项</label><b>6 项 · 2 进行中</b></div>
+          </div>
+          <div class="nf08-main">
+            <div class="nf08-tablewrap">
+              <div class="nf08-tablehead"><span>编号</span><span>事项 / 所属计划</span><span>负责</span><span>状态章</span><span>进度</span></div>
+              <div class="nf08-rows">
+                ${rows.map((r) => `<div class="nf08-row">
+                  <div><span class="nf08-check ${r.pct === 100 ? 'on' : ''}">${r.pct === 100 ? '✓' : ''}</span></div>
+                  <div class="title"><div><span class="no">${r.no}</span><strong>${r.title}</strong><span>${r.sub}</span></div></div>
+                  <div class="owner"><span class="av ${r.av}">${r.ini}</span>${r.owner}</div>
+                  <div><span class="nf08-stampbox ${r.cls}">${r.label}</span></div>
+                  <div class="nf08-progcell"><b>${r.pct}%</b><div class="nf08-blocks ${r.cls === 'plan' ? '' : r.cls}">${blocks(r.pct)}</div></div>
+                </div>`).join('')}
+              </div>
+            </div>
+            <div class="nf08-side">
+              <div class="nf08-box">
+                <h3>自动化 · AUTOMATIONS<span>4 条</span></h3>
+                ${autos.map((a) => `<div class="nf08-auto-row">
+                  <span class="check">${a.on ? '✓' : ''}</span>
+                  <div class="main"><strong>${a.n}</strong><span class="s">${a.s}</span></div>
+                  <span class="tag ${a.on ? '' : 'off'}">${a.tag}</span>
+                </div>`).join('')}
+              </div>
+              <div class="nf08-box">
+                <h3>归档文件 · FILED<span>6 份 · 27.1 MB</span></h3>
+                ${files.map((f) => `<div class="nf08-file-row">
+                  <span class="check">${f.on ? '✓' : ''}</span>
+                  <span class="n">${f.n}</span><span class="sz">${f.sz}</span>
+                </div>`).join('')}
+              </div>
+              <div class="nf08-note"><b>批注：</b>W-02 选品调研还差你确认，确认后让电商运营把 W-03 文案补齐；W-04 落地页可并行。</div>
+              <div class="nf08-sign"><span>APPROVED BY<br>MIRA · 11/18</span><span class="hand">Mira</span></div>
+            </div>
+          </div>
+        </div>
+      </div>` },
+      { id: 'n08-stamp', name: '复核红章', x: 700, y: 664, w: 190, h: 190, html: `<div class="nf nf08 nf08-stamp"><div class="ring"><b>示例</b><span>MIRA · FORM 08-C</span><em>11 / 18</em></div></div>` }
+    ]
+  });
+})();
+
+/* ---- 09-metro.js ---- */
+(function () {
+  const lineSpec = [
+    ['purple', 100, 696, 400, 0],
+    ['purple', 454.5, 586.5, 311, -45],
+    ['orange', 100, 256, 400, 0],
+    ['orange', 454.5, 366.5, 311, 45],
+    ['green', 686.9, 396.5, 226, -45],
+    ['green', 880, 316, 470, 0]
+  ];
+  const linesHTML = lineSpec.map(([c, x, y, w, r]) => `<i class="nf09-line ${c}" style="left:${x}px;top:${y}px;width:${w}px;${r ? `transform:rotate(${r}deg);` : ''}"></i>`).join('');
+  const stationsHTML = [
+    { c: 'purple', x: 180, y: 700, t: '✓', cls: 'done' },
+    { c: 'purple', x: 410, y: 700, t: '86', cls: 'wait' },
+    { c: 'orange', x: 180, y: 260, t: '12' },
+    { c: 'orange', x: 390, y: 260, t: '64' },
+    { c: 'green', x: 1000, y: 320, t: '42' },
+    { c: 'green', x: 1230, y: 320, t: '0' }
+  ].map((s) => `<i class="nf09-station ${s.c} ${s.cls || ''}" style="left:${s.x}px;top:${s.y}px">${s.t}</i>`).join('');
+
+  const autoStops = [
+    { x: 900, n: '每日店铺经营简报', s: '09:00 · 46 次', pos: 'above' },
+    { x: 1030, n: '竞品价格监测', s: '每 4h · 128 次', pos: 'below' },
+    { x: 1160, n: '库存补货预警', s: '08:30 · 32 次', pos: 'above' },
+    { x: 1290, n: '每周用户评论洞察', s: '周一 10:00 · 暂停', pos: 'below', off: true }
+  ];
+
+  window.NEW_FRAMES.push({
+    id: 'new-09', no: 'NEW 09', name: '地铁线路图', en: 'Metro Lines', mood: '城市交通图 · 线路换乘 · 进度即站点',
+    summary: '把三条工作流画成地铁线，北美新品计划是中央换乘站；每个事项是一站，站内数字即完成度，灰色虚线是自动化快线。',
+    bg: '#f5f1e7',
+    layers: [
+      { id: 'n09-bg', name: '背景 · 地图网格纸', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf09 nf09-bg"></div>` },
+      { id: 'n09-head', name: '线路图标题与图例信息', x: 56, y: 34, w: 1328, h: 92, html: `<div class="nf nf09 nf09-head">
+        <div class="nf09-title">
+          <span class="nf09-logo">M</span>
+          <div>
+            <div class="kicker">MIRA TRANSIT · NORTH AMERICA LAUNCH · MAP 02</div>
+            <h1>北美新品计划 · 换乘线路图</h1>
+          </div>
+        </div>
+        <div class="nf09-head-right"><b>6 站 · 3 条线 · 1 处待确认</b>更新于 11 月 18 日 09:12 · 第 46 周<br><span class="sample">示例</span></div>
+      </div>` },
+      { id: 'n09-map', name: '线路、站点、换乘站与自动化快线', x: 0, y: 0, w: 1440, h: 960, html: `<div class="nf nf09">
+        ${linesHTML}
+        <i class="nf09-line faint" style="left:860px;top:688px;width:494px"></i>
+        ${autoStops.map((a) => `<i class="nf09-auto-dot ${a.off ? 'off' : ''}" style="left:${a.x}px;top:690px"></i>
+          <div class="nf09-auto-name ${a.off ? 'off' : ''}" style="left:${a.x - 65}px;top:${a.pos === 'above' ? 632 : 710}px"><b>${a.n}</b><span>${a.s}</span></div>`).join('')}
+        <span class="nf09-auto-tag">AUTO FEEDER · 自动化快线</span>
+        ${stationsHTML}
+        <div class="nf09-hub"><b>换</b><span>HUB 00</span></div>
+        <div class="nf09-hubcap">
+          <h3>北美新品计划</h3>
+          <p>三条线在此换乘：调研洞察 → 电商运营 → 产品研发。协调人 Mira Bot，电商新品团队协同。</p>
+          <div class="tags"><span>换乘站 HUB</span><span>6 项</span><span class="warn">W-02 待确认</span></div>
+        </div>
+
+        <div class="nf09-label purple" style="left:96px;top:728px;width:210px">
+          <div class="ln"><i></i>W-06 · 调研洞察线<em>✓</em></div>
+          <strong>竞品评论痛点归类</strong>
+          <span class="meta">选品调研 · 已完成 · 100%</span>
+        </div>
+        <div class="nf09-label purple" style="left:330px;top:728px;width:304px">
+          <div class="ln"><i></i>W-02 · 调研洞察线<em>86%</em></div>
+          <strong>宠物饮水机亚马逊选品调研<span class="flag">待确认</span></strong>
+          <span class="meta">选品调研 · 等待你确认 · 阻塞 W-03</span>
+        </div>
+        <div class="nf09-label orange" style="left:96px;top:162px;width:214px">
+          <div class="ln"><i></i>W-05 · 电商运营线<em>12%</em></div>
+          <strong>整理本周店铺经营数据</strong>
+          <span class="meta">电商运营 · 规划中 · 店铺周报</span>
+        </div>
+        <div class="nf09-label orange" style="left:312px;top:162px;width:250px">
+          <div class="ln"><i></i>W-03 · 电商运营线<em>64%</em></div>
+          <strong>完成新品上架文案与关键词</strong>
+          <span class="meta">电商运营 · 进行中 · 等调研结论</span>
+        </div>
+        <div class="nf09-label green" style="left:880px;top:350px;width:238px">
+          <div class="ln"><i></i>W-04 · 产品研发线<em>42%</em></div>
+          <strong>设计产品落地页与卖点结构</strong>
+          <span class="meta">产品研发 · 进行中 · 并行推进</span>
+        </div>
+        <div class="nf09-label green" style="left:1150px;top:350px;width:230px">
+          <div class="ln"><i></i>W-01 · 产品研发线<em>0%</em></div>
+          <strong>评审并优化 Elio 产品页面</strong>
+          <span class="meta">Mira Bot · 规划中 · 待定优先级</span>
+        </div>
+      </div>` },
+      { id: 'n09-legend', name: '图例 · 线路与站点符号', x: 64, y: 838, w: 716, h: 68, html: `<div class="nf nf09 nf09-legend">
+        <span class="lk"><i style="background:#6a5a94"></i>调研洞察线<small>2 站</small></span>
+        <span class="lk"><i style="background:#cb7d3d"></i>电商运营线<small>2 站</small></span>
+        <span class="lk"><i style="background:#3f7d66"></i>产品研发线<small>2 站</small></span>
+        <span class="lk"><span class="sym done">✓</span><span class="sym">%</span><span class="sym wait">!</span></span>
+        <span class="lk"><i class="dash"></i>自动化快线</span>
+      </div>` },
+      { id: 'n09-note', name: '调度提示', x: 820, y: 838, w: 556, h: 68, html: `<div class="nf nf09"><div class="nf09-note"><b>调度提示：</b>紫色调研线在 W-02 等站，确认结论后可换乘橙色运营线推进 W-03；绿色产品线不受影响，可继续并行。<span class="kai">示例数据 · 演示工作区</span></div></div>` }
+    ]
+  });
+})();
+
+/* ---- 10-garden.js ---- */
+(function () {
+  const leafL = (x, y, s = 1, f = '#5a8a5d') => `<path d="M${x} ${y} C${x - 26 * s} ${y - 6 * s} ${x - 34 * s} ${y - 22 * s} ${x - 32 * s} ${y - 34 * s} C${x - 14 * s} ${y - 28 * s} ${x - 2 * s} ${y - 14 * s} ${x} ${y} Z" fill="${f}"/>`;
+  const leafR = (x, y, s = 1, f = '#5a8a5d') => `<path d="M${x} ${y} C${x + 26 * s} ${y - 6 * s} ${x + 34 * s} ${y - 22 * s} ${x + 32 * s} ${y - 34 * s} C${x + 14 * s} ${y - 28 * s} ${x + 2 * s} ${y - 14 * s} ${x} ${y} Z" fill="${f}"/>`;
+
+  const plantSeed = `<svg width="84" height="58" viewBox="0 0 84 58" fill="none">
+    <ellipse cx="42" cy="50" rx="27" ry="7" fill="#7a5d46"/>
+    <ellipse cx="42" cy="48" rx="17" ry="4" fill="#8d6d52"/>
+    <path d="M42 48 C42 40 42 36 43 30" stroke="#5b8a5c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M43 33 C34 30 30 24 31 19 C38 21 43 26 43 33 Z" fill="#72a56c"/>
+    <path d="M43 30 C50 27 54 21 54 16 C47 18 43 22 43 30 Z" fill="#5f9462"/>
+    <path d="M20 54 l4 -6 M64 54 l-4 -6" stroke="#b8a68a" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`;
+
+  const plantSprout = `<svg width="92" height="98" viewBox="0 0 92 98" fill="none">
+    <path d="M46 96 C46 76 47 58 45 38" stroke="#5d8d5f" stroke-width="3.4" stroke-linecap="round"/>
+    ${leafL(46, 70, 0.82)}
+    ${leafR(46, 58, 0.78, '#4f8258')}
+    ${leafL(45, 46, 0.56, '#6ca067')}
+    ${leafR(45, 40, 0.52, '#5b9262')}
+    <ellipse cx="46" cy="94" rx="15" ry="4" fill="#7a5d46" opacity=".85"/>
+  </svg>`;
+
+  const plantMid = `<svg width="104" height="158" viewBox="0 0 104 158" fill="none">
+    <path d="M52 156 C53 122 50 92 52 44" stroke="#4f8054" stroke-width="4" stroke-linecap="round"/>
+    ${leafL(52, 126, 1.02)}
+    ${leafR(52, 112, 1.0, '#4a7c53')}
+    ${leafL(52, 92, 0.86, '#649767')}
+    ${leafR(52, 78, 0.8, '#588d5e')}
+    ${leafL(52, 62, 0.62, '#72a46e')}
+    ${leafR(52, 54, 0.56, '#639768')}
+    <circle cx="52" cy="38" r="7" fill="#a9c78a"/>
+    <circle cx="52" cy="38" r="3.2" fill="#e9c65f"/>
+    <ellipse cx="52" cy="154" rx="18" ry="4" fill="#7a5d46" opacity=".85"/>
+  </svg>`;
+
+  const plantLeafy = `<svg width="112" height="204" viewBox="0 0 112 204" fill="none">
+    <path d="M56 202 C58 160 52 120 56 46" stroke="#477a50" stroke-width="4.4" stroke-linecap="round"/>
+    ${leafL(56, 168, 1.12)}
+    ${leafR(56, 152, 1.08, '#457750')}
+    ${leafL(56, 128, 0.98, '#5f9364')}
+    ${leafR(56, 112, 0.92, '#52865a')}
+    ${leafL(56, 94, 0.78, '#6da06c')}
+    ${leafR(56, 80, 0.7, '#5d9265')}
+    ${leafL(56, 64, 0.52, '#7bab74')}
+    <path d="M56 56 C46 48 46 34 56 24 C66 34 66 48 56 56 Z" fill="#f0d27a"/>
+    <path d="M56 54 C52 46 52 38 56 30" stroke="#c9a445" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="56" cy="200" rx="20" ry="4.5" fill="#7a5d46" opacity=".85"/>
+  </svg>`;
+
+  const plantBud = `<svg width="116" height="238" viewBox="0 0 116 238" fill="none">
+    <path d="M56 236 C58 190 52 140 58 70" stroke="#42744d" stroke-width="4.6" stroke-linecap="round"/>
+    ${leafL(56, 200, 1.16)}
+    ${leafR(56, 182, 1.1, '#427450')}
+    ${leafL(56, 158, 1.0, '#5c9061')}
+    ${leafR(56, 140, 0.94, '#4e8257')}
+    ${leafL(56, 120, 0.8, '#6a9d6a')}
+    ${leafR(56, 102, 0.72, '#5a8f62')}
+    <path d="M58 82 C36 74 30 46 58 22 C86 46 80 74 58 82 Z" fill="#eda49d"/>
+    <path d="M58 82 C50 70 48 46 58 26 C66 44 66 68 58 82 Z" fill="#f6c3bb" opacity=".8"/>
+    <path d="M44 74 C40 64 44 56 50 52 C48 60 50 68 54 76 Z" fill="#4f8257"/>
+    <path d="M72 74 C76 64 72 56 66 52 C68 60 66 68 62 76 Z" fill="#4f8257"/>
+    <ellipse cx="56" cy="234" rx="20" ry="4.5" fill="#7a5d46" opacity=".85"/>
+  </svg>`;
+
+  const petals = Array.from({ length: 8 }, (_, i) => `<ellipse cx="0" cy="-19" rx="11" ry="19" fill="${i % 2 ? '#f4bdb6' : '#f0a9a1'}" transform="rotate(${i * 45})"/>`).join('');
+  const plantBloom = `<svg width="140" height="292" viewBox="0 0 140 292" fill="none">
+    <path d="M68 290 C72 232 62 168 70 84" stroke="#3d6e48" stroke-width="5" stroke-linecap="round"/>
+    ${leafL(68, 246, 1.26)}
+    ${leafR(68, 224, 1.2, '#3f704c')}
+    ${leafL(68, 196, 1.1, '#588c5f')}
+    ${leafR(68, 174, 1.02, '#4a7d55')}
+    ${leafL(68, 150, 0.88, '#689b6b')}
+    ${leafR(68, 128, 0.8, '#588c62')}
+    ${leafL(68, 108, 0.62, '#75a573')}
+    <path d="M70 92 C60 82 44 78 36 70" stroke="#3d6e48" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(70 66)">${petals}<circle r="12" fill="#f6cf67"/><circle r="6" fill="#e0a539"/></g>
+    <g transform="translate(36 70) scale(.62)">${petals}<circle r="12" fill="#f6cf67"/></g>
+    <path d="M100 120 q 9 -12 16 -2 q 8 -6 12 4 q -8 10 -16 4 q -8 6 -12 -6z" fill="#f3e2a8" opacity=".95"/>
+    <path d="M104 122 l4 8 M112 124 l2 8" stroke="#c9b072" stroke-width="1.2" stroke-linecap="round"/>
+    <ellipse cx="68" cy="288" rx="24" ry="5" fill="#7a5d46" opacity=".85"/>
+  </svg>`;
+
+  const cols = [
+    { n: 'W-01', t: '评审并优化<br>Elio 产品页面', who: 'Mira Bot', av: 'av-mira', ini: 'M', st: 'plan', stt: '规划中', pct: 0, note: '待定优先级', cx: 149, h: 58, art: plantSeed },
+    { n: 'W-05', t: '整理本周店铺<br>经营数据', who: '电商运营', av: 'av-commerce', ini: '商', st: 'plan', stt: '规划中', pct: 12, note: '刚播种', cx: 315, h: 98, art: plantSprout },
+    { n: 'W-04', t: '设计产品落地页<br>与卖点结构', who: '产品研发', av: 'av-product', ini: '产', st: 'run', stt: '进行中', pct: 42, note: '稳步生长', cx: 481, h: 158, art: plantMid },
+    { n: 'W-03', t: '完成新品上架文案<br>与关键词', who: '电商运营', av: 'av-commerce', ini: '商', st: 'run', stt: '进行中', pct: 64, note: '含苞待放', cx: 647, h: 204, art: plantLeafy },
+    { n: 'W-02', t: '宠物饮水机<br>亚马逊选品调研', who: '选品调研', av: 'av-research', ini: '研', st: 'wait', stt: '待确认', pct: 86, note: '等你浇水', cx: 813, h: 238, art: plantBud },
+    { n: 'W-06', t: '竞品评论痛点归类', who: '选品调研', av: 'av-research', ini: '研', st: 'done', stt: '已完成', pct: 100, note: '已盛开', cx: 979, h: 292, art: plantBloom }
+  ];
+
+  const files = [
+    ['文档', '宠物饮水机<br>选品调研报告', '2.4 MB', '10 分钟前'],
+    ['表格', '亚马逊美国站<br>关键词清单', '864 KB', '28 分钟前'],
+    ['图片', '新品首图与<br>详情页结构', '12.8 MB', '1 小时前'],
+    ['演示', '北美新品立项汇报', '6.2 MB', '昨天 16:20'],
+    ['表格', '店铺第 46 周<br>经营数据', '1.1 MB', '周一 09:30'],
+    ['文档', '用户评论洞察<br>与产品机会', '3.7 MB', '11 月 16 日']
+  ];
+  const autos = [
+    ['每日店铺经营简报', '每天 09:00 · 已运行 46 次', '洒水', true],
+    ['竞品价格监测', '每 4 小时 · 已运行 128 次', '洒水', true],
+    ['库存补货预警', '每天 08:30 · 已运行 32 次', '洒水', true],
+    ['每周用户评论洞察', '每周一 10:00 · 已运行 12 次', '暂停', false]
+  ];
+
+  window.NEW_FRAMES.push({
+    id: 'new-10', no: 'NEW 10', name: '任务花圃', en: 'Task Garden', mood: '自然 · 生长隐喻 · 柔和治愈',
+    summary: '把事项种成一排植物：左到右按进度生长，从种子、嫩芽、含苞到盛开；文件是种子袋，自动化是定时洒水。',
+    bg: '#edf0e2',
+    layers: [
+      { id: 'n10-bg', name: '背景 · 晨光草坪', x: 0, y: 0, w: 1440, h: 960, locked: true, html: `<div class="nf nf10 nf10-bg"></div>` },
+      { id: 'n10-head', name: '花圃标题与副标题', x: 60, y: 42, w: 1000, h: 124, html: `<div class="nf nf10 nf10-head">
+        <div class="kicker">MIRA GARDEN · NORTH AMERICA LAUNCH · SEASON 02</div>
+        <h1>北美新品计划 · 任务花圃</h1>
+        <div class="sub"><span>6 株作物</span><i></i><span>3 位园丁</span><i></i><span>1 株等你浇水</span><span class="sample">示例</span></div>
+      </div>` },
+      { id: 'n10-weather', name: '天气卡', x: 1108, y: 44, w: 268, h: 104, html: `<div class="nf nf10 nf10-weather">
+        <span class="sun">${SH.bolt}</span>
+        <div><b>11 月 18 日 · 晴</b><span>本周 2 株在生长，1 株待确认；土壤湿度刚好。</span></div>
+      </div>` },
+      { id: 'n10-axis', name: '生长刻度轴', x: 56, y: 262, w: 1016, h: 76, html: `<div class="nf nf10 nf10-axis">
+        <div class="cap">GROWTH TRACK · 从左到右，按进度生长</div>
+        <div class="track"></div>
+        ${[['0%', '播种', 93, 0], ['12%', '发芽', 259, 1], ['42%', '长叶', 425, 2], ['64%', '含苞', 591, 3], ['86%', '待放', 757, 4], ['100%', '盛开', 923, 5]].map(([p, n, x, i]) => `<div class="node ${i >= 4 ? 'done' : ''}" style="left:${x}px"><i></i><span>${p} · ${n}</span></div>`).join('')}
+      </div>` },
+      { id: 'n10-plants', name: '六株植物（由低到高）', x: 0, y: 0, w: 1440, h: 960, html: `<div class="nf nf10">
+        ${cols.map((c) => `<div class="nf10-plant" style="left:${c.cx - 70}px;top:${668 - c.h}px;width:140px;height:${c.h}px">${c.art}</div>`).join('')}
+        <div class="nf10-watermark" style="left:736px;top:388px">${SH.clock} 等你确认 · 浇点水</div>
+      </div>` },
+      { id: 'n10-bed', name: '木框花圃与六列标签牌', x: 56, y: 628, w: 1016, h: 282, html: `<div class="nf nf10 nf10-bed">
+        <div class="nf10-bed-frame"></div>
+        <div class="nf10-soil"></div>
+        <div class="nf10-front">
+          ${cols.map((c) => `<div class="nf10-col ${c.st === 'wait' ? 'waitcol' : ''} ${c.st === 'done' ? 'donecol' : ''}">
+            <span class="nf10-pill ${c.st}">${c.stt}</span>
+            <h4>${c.t}</h4>
+            <div class="who"><span class="av ${c.av}">${c.ini}</span>${c.who}</div>
+            <div class="bar"><i style="width:${c.pct}%"></i></div>
+            <div class="pct"><b>${c.pct}%</b><span>${c.note}</span></div>
+          </div>`).join('')}
+        </div>
+      </div>` },
+      { id: 'n10-packs', name: '种子袋面板 · 6 份文件', x: 1092, y: 168, w: 288, h: 386, html: `<div class="nf nf10 nf10-panel">
+        <div class="nf10-panel-head"><h3>种子袋 · 待播文件</h3><span>SEED PACKETS · 6</span></div>
+        <div class="nf10-packs">
+          ${files.map(([k, n, sz, t]) => `<div class="nf10-pack"><i class="flap"></i><span class="kind">${k}</span><b>${n}</b><div class="meta"><span>${sz}</span><span>${t}</span></div></div>`).join('')}
+        </div>
+      </div>` },
+      { id: 'n10-auto', name: '定时洒水面板 · 4 条自动化', x: 1092, y: 570, w: 288, h: 320, html: `<div class="nf nf10 nf10-panel">
+        <div class="nf10-panel-head"><h3>定时洒水 · 自动化</h3><span>AUTOMATIONS · 4</span></div>
+        <div class="nf10-auto">
+          ${autos.map(([n, s, st, on]) => `<div class="nf10-auto-row ${on ? '' : 'off'}">
+            <span class="drop">${SH.clock}</span>
+            <div class="main"><strong>${n}</strong><span class="s">${s}</span></div>
+            <span class="st">${st}</span>
+          </div>`).join('')}
+        </div>
+        <div class="nf10-tip"><span class="kai">园丁笔记：W-02 那株就差你点头，确认后 W-03 马上开花。</span></div>
+      </div>` }
+    ]
+  });
+})();
+
+</script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const clean = params.get('clean') === '1';
+  const singleFrame = params.get('frame');
+  const STORE_KEY = 'mira-showcase-round2-canvas-v1';
+  let data = window.NEW_FRAMES.map((f) => ({ ...f, layers: f.layers.map((l) => ({ ...l })) }));
+  let saved = null;
+  if (!clean) {
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { saved = null; }
+    if (saved && Array.isArray(saved.frames) && saved.frames.length === data.length) {
+      data = saved.frames;
+    }
+  }
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  let activeFrameId = data[0].id;
+  let selected = null; // { frameId, layerId }
+  let zoom = 0.26;
+  let panX = 0;
+  let panY = 0;
+  let dirtyFrame = null;
+
+  function layerEl(frameId, layerId) {
+    return document.querySelector(`.canvas-frame[data-frame-id="${frameId}"] .layer[data-layer-id="${layerId}"]`);
+  }
+  function frameObj(frameId) { return data.find((f) => f.id === frameId); }
+  function layerObj(frameId, layerId) { return frameObj(frameId)?.layers.find((l) => l.id === layerId); }
+
+  function renderLayerHTML(layer) {
+    return `<div class="layer-inner">${layer.html}</div>`;
+  }
+
+  function renderFrame(frame, index, wrapLeft, wrapTop) {
+    const wrap = document.createElement('div');
+    wrap.className = 'canvas-frame-wrap' + (frame.id === activeFrameId ? ' active' : '');
+    wrap.style.left = wrapLeft + 'px';
+    wrap.style.top = wrapTop + 'px';
+    wrap.dataset.frameId = frame.id;
+    const layersHTML = frame.layers.map((layer) => {
+      const lockedClass = layer.locked ? ' locked' : '';
+      return `<div class="layer${lockedClass}" data-layer-id="${layer.id}" data-frame-id="${frame.id}" style="left:${layer.x}px;top:${layer.y}px;width:${layer.w}px;height:${layer.h}px">${renderLayerHTML(layer)}</div>`;
+    }).join('');
+    wrap.innerHTML = `<div class="canvas-frame-label"><b>${String(index + 1).padStart(2, '0')} · ${frame.name}</b><span>${frame.en} · ${frame.mood}</span></div>` +
+      `<div class="canvas-frame" data-frame-id="${frame.id}" style="background:${frame.bg || '#fff'}">${layersHTML}</div>`;
+    return wrap;
+  }
+
+  function setupCleanFrame() {
+    document.body.classList.add('clean-mode');
+    const frame = frameObj(singleFrame) || data[0];
+    activeFrameId = frame.id;
+    document.body.innerHTML = '<main class="canvas-viewport" id="viewport"></main>';
+    const viewport = $('#viewport');
+    viewport.innerHTML = '';
+    const wrap = renderFrame(frame, data.indexOf(frame), 0, 0);
+    wrap.classList.remove('active');
+    wrap.querySelector('.canvas-frame').classList.add('clean');
+    viewport.appendChild(wrap);
+    document.title = `${frame.name} · ${frame.en}`;
+  }
+
+  function buildShell() {
+    const frame = frameObj(activeFrameId) || data[0];
+    const nav = data.map((f, i) => `<button class="frame-item${f.id === activeFrameId ? ' active' : ''}" data-focus-frame="${f.id}">
+      <span class="frame-num">NEW ${String(i + 1).padStart(2, '0')}</span>
+      <span class="frame-meta"><strong>${f.name}</strong><span>${f.en} · ${f.mood}</span></span>
+    </button>`).join('');
+    document.body.innerHTML = `
+      <header class="canvas-topbar">
+        <div class="brand"><span class="brand-mark">M</span><span>Mira 原型画布</span><span class="doc-name">第二轮展示分格 · 10 个新方向（可编辑）</span></div>
+        <div class="spacer"></div>
+        <button class="tb-btn" id="btn-fit">适应全览</button>
+        <button class="tb-btn" id="btn-prev">上一张</button>
+        <button class="tb-btn" id="btn-next">下一张</button>
+        <button class="tb-btn" id="btn-zoom-out">−</button>
+        <span class="canvas-zoom" id="zoom-label">26%</span>
+        <button class="tb-btn" id="btn-zoom-in">＋</button>
+        <button class="tb-btn" id="btn-export">导出 JSON</button>
+        <button class="tb-btn primary" id="btn-reset">恢复原始</button>
+      </header>
+      <div class="canvas-body">
+        <aside class="canvas-sidebar">
+          <div class="side-head"><h2>新分格 · 10 个方向</h2><p>均为可编辑图层。点击左侧切换画板，或直接在画布上框选并拖动。</p></div>
+          <div class="frame-list" id="frame-list">${nav}</div>
+          <div class="side-foot">示例数据来自 Mira 演示工作区：6 个事项 · 5 个成员/团队 · 6 份文件 · 4 条自动化。</div>
+        </aside>
+        <main class="canvas-viewport" id="viewport">
+          <div class="canvas-world" id="world"></div>
+          <div class="canvas-hint">拖动空白平移 · ⌘/Ctrl + 滚轮缩放 · 单击图层选中 · 双击直接改字 · 右上角可导出 JSON</div>
+        </main>
+        <aside class="canvas-props">
+          <div class="props-head"><h2>属性与图层</h2><p>所有文字和图形都是独立图层，可直接改字、挪位、复制或删除。</p></div>
+          <div class="props-scroll" id="props-scroll"></div>
+        </aside>
+      </div>`;
+    drawWorld();
+    wireShell();
+    selectLayer(null);
+  }
+
+  function drawWorld() {
+    const world = $('#world');
+    if (!world) return;
+    world.innerHTML = '';
+    const colW = 1520, rowH = 1080;
+    data.forEach((frame, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      world.appendChild(renderFrame(frame, i, 80 + col * colW, 90 + row * rowH));
+    });
+    applyTransform();
+    $$('.canvas-frame', world).forEach(bindFrameEvents);
+  }
+
+  function applyTransform() {
+    const world = $('#world');
+    if (!world) return;
+    world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    const zl = $('#zoom-label');
+    if (zl) zl.textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function fitAll() {
+    const vp = $('#viewport');
+    if (!vp) return;
+    const w = 3100, h = 5400;
+    const vw = vp.clientWidth, vh = vp.clientHeight;
+    zoom = Math.min(vw / w, vh / h);
+    zoom = Math.max(0.12, Math.min(0.36, zoom));
+    panX = Math.max(18, (vw - 3100 * zoom) / 2);
+    panY = 24;
+    applyTransform();
+  }
+
+  function focusFrame(frameId) {
+    activeFrameId = frameId;
+    $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === frameId));
+    const vp = $('#viewport');
+    if (!vp) return;
+    const idx = data.findIndex((f) => f.id === frameId);
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const fx = 80 + col * 1520, fy = 90 + row * 1080;
+    zoom = Math.max(0.34, Math.min(0.5, vp.clientWidth / 3000));
+    panX = vp.clientWidth / 2 - (fx + 720) * zoom;
+    panY = 72 - fy * zoom;
+    applyTransform();
+  }
+
+  function saveData() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), frames: data })); } catch (e) {}
+    const st = $('#status-line');
+    if (st) { st.textContent = '已自动保存到本机浏览器'; clearTimeout(saveData._t); saveData._t = setTimeout(() => { st.textContent = ''; }, 1800); }
+  }
+
+  function selectLayer(target) {
+    selected = target;
+    $$('.layer.selected').forEach((el) => el.classList.remove('selected'));
+    if (target) {
+      const el = layerEl(target.frameId, target.layerId);
+      if (el) el.classList.add('selected');
+      if (target.frameId !== activeFrameId) {
+        activeFrameId = target.frameId;
+        $$('.frame-item').forEach((b) => b.classList.toggle('active', b.dataset.focusFrame === activeFrameId));
+        $$('.canvas-frame-wrap').forEach((w) => w.classList.toggle('active', w.dataset.frameId === activeFrameId));
+      }
+    }
+    renderProps();
+  }
+
+  function renderProps() {
+    const box = $('#props-scroll');
+    if (!box) return;
+    const frame = frameObj(activeFrameId);
+    if (!selected) {
+      box.innerHTML = `<div class="prop-empty">当前画板：<b>${frame.name}</b>（${frame.en}）<br>${frame.summary}<br><br>单击任意图层查看坐标与尺寸；双击图层即可直接改字。</div>
+        <div class="prop-group" style="margin-top:12px"><label>当前画板</label><input type="text" value="${frame.name}" readonly></div>
+        <div class="prop-group"><label>气质</label><input type="text" value="${frame.mood}" readonly></div>
+        <div class="status-line" id="status-line"></div>
+        <div class="props-tip"><b>编辑方式</b><br>· 单击图层选中，拖动移动<br>· 双击进入文字编辑，<kbd>Esc</kbd> 或点空白退出<br>· 选中后按 <kbd>Delete</kbd> 删除，方向键微调 1px<br>· <kbd>Shift</kbd> + 方向键微调 10px<br>· 本地保存，刷新不丢；右上角可导出 JSON</div>`;
+      return;
+    }
+    const layer = layerObj(selected.frameId, selected.layerId);
+    if (!layer) { selected = null; renderProps(); return; }
+    box.innerHTML = `
+      <div class="status-line" id="status-line"></div>
+      <div class="prop-group"><label>图层名称</label><input type="text" id="p-name" value="${escapeAttr(layer.name)}"></div>
+      <div class="prop-group"><label>所在画板</label><input type="text" value="${frameObj(selected.frameId).name}" readonly></div>
+      <div class="prop-grid">
+        <div class="prop-group"><label>X</label><input type="number" id="p-x" value="${Math.round(layer.x)}"></div>
+        <div class="prop-group"><label>Y</label><input type="number" id="p-y" value="${Math.round(layer.y)}"></div>
+        <div class="prop-group"><label>宽 W</label><input type="number" id="p-w" value="${Math.round(layer.w)}"></div>
+        <div class="prop-group"><label>高 H</label><input type="number" id="p-h" value="${Math.round(layer.h)}"></div>
+      </div>
+      <div class="prop-actions">
+        <button class="prop-btn" id="p-dup">复制图层</button>
+        <button class="prop-btn danger" id="p-del">删除图层</button>
+        <button class="prop-btn" id="p-front">移到最上层</button>
+        <button class="prop-btn" id="p-back">移到底层</button>
+        <button class="prop-btn wide" id="p-done">完成编辑（Esc）</button>
+      </div>
+      <div class="props-tip"><b>提示</b><br>双击该图层可以直接改字；拖动图层可调整位置。修改会自动保存在当前浏览器。<br><br>图层 ID：<span style="font-family:Menlo,monospace">${layer.id}</span></div>`;
+    wirePropInputs();
+  }
+
+  function wirePropInputs() {
+    if (!selected) return;
+    const layer = layerObj(selected.frameId, selected.layerId);
+    const el = layerEl(selected.frameId, selected.layerId);
+    if (!layer || !el) return;
+    const apply = () => {
+      el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+      el.style.width = layer.w + 'px'; el.style.height = layer.h + 'px';
+    };
+    const bindNum = (id, key) => {
+      const input = $(id); if (!input) return;
+      input.addEventListener('change', () => {
+        const v = Number(input.value) || 0;
+        layer[key] = v; apply(); saveData();
+      });
+    };
+    bindNum('#p-x', 'x'); bindNum('#p-y', 'y'); bindNum('#p-w', 'w'); bindNum('#p-h', 'h');
+    const name = $('#p-name');
+    if (name) name.addEventListener('change', () => { layer.name = name.value || '未命名图层'; saveData(); });
+    $('#p-dup')?.addEventListener('click', () => {
+      const copy = { ...layer, id: layer.id + '-copy-' + Math.random().toString(36).slice(2, 6), name: layer.name + ' 副本', x: layer.x + 24, y: layer.y + 24 };
+      const idx = frameObj(selected.frameId).layers.findIndex((l) => l.id === layer.id);
+      frameObj(selected.frameId).layers.splice(idx + 1, 0, copy);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: copy.id });
+    });
+    $('#p-del')?.addEventListener('click', () => {
+      if (layer.locked) { alert('背景图层已锁定，取消锁定后才能删除。'); return; }
+      const fr = frameObj(selected.frameId);
+      fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+      redrawFrame(selected.frameId); saveData(); selectLayer(null);
+    });
+    $('#p-front')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      fr.layers.push(fr.layers.splice(idx, 1)[0]);
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-back')?.addEventListener('click', () => {
+      const fr = frameObj(selected.frameId);
+      const idx = fr.layers.findIndex((l) => l.id === layer.id);
+      if (idx > 0) { const bg = fr.layers[0]; fr.layers[0] = fr.layers[idx]; fr.layers[idx] = bg; }
+      redrawFrame(selected.frameId); saveData(); selectLayer({ frameId: selected.frameId, layerId: layer.id });
+    });
+    $('#p-done')?.addEventListener('click', () => selectLayer(null));
+  }
+
+  function redrawFrame(frameId) {
+    const wrap = document.querySelector(`.canvas-frame-wrap[data-frame-id="${frameId}"]`);
+    if (!wrap) return;
+    const frame = frameObj(frameId);
+    const idx = data.indexOf(frame);
+    const col = idx % 2, row = Math.floor(idx / 2);
+    const fresh = renderFrame(frame, idx, 80 + col * 1520, 90 + row * 1080);
+    wrap.replaceWith(fresh);
+    bindFrameEvents(fresh.querySelector('.canvas-frame'));
+    if (selected && selected.frameId === frameId) {
+      const el = layerEl(frameId, selected.layerId);
+      if (el) el.classList.add('selected');
+    }
+  }
+
+  function bindFrameEvents(frameEl) {
+    if (!frameEl) return;
+    $$('.layer', frameEl).forEach((el) => {
+      const frameId = el.dataset.frameId, layerId = el.dataset.layerId;
+      el.addEventListener('pointerdown', (ev) => {
+        if (clean || ev.button !== 0) return;
+        const layer = layerObj(frameId, layerId);
+        if (!layer) return;
+        if (el.classList.contains('editing')) return;
+        ev.stopPropagation();
+        selectLayer({ frameId, layerId });
+        if (layer.locked) return;
+        const startX = ev.clientX, startY = ev.clientY, ox = layer.x, oy = layer.y;
+        el.setPointerCapture(ev.pointerId);
+        let moved = false;
+        const move = (e) => {
+          const dx = (e.clientX - startX) / zoom, dy = (e.clientY - startY) / zoom;
+          if (!moved && Math.hypot(dx, dy) < 2) return;
+          moved = true;
+          layer.x = Math.round(ox + dx); layer.y = Math.round(oy + dy);
+          el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+          const px = $('#p-x'), py = $('#p-y'); if (px) px.value = layer.x; if (py) py.value = layer.y;
+        };
+        const up = () => {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          if (moved) saveData();
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      });
+      el.addEventListener('dblclick', (ev) => {
+        if (clean) return;
+        ev.stopPropagation();
+        const layer = layerObj(frameId, layerId);
+        if (!layer) return;
+        selectLayer({ frameId, layerId });
+        enterEdit(el, layer, frameId);
+      });
+    });
+  }
+
+  let editingEl = null;
+  function enterEdit(el, layer, frameId) {
+    if (editingEl) exitEdit();
+    editingEl = el;
+    el.classList.add('editing');
+    const inner = el.querySelector('.layer-inner');
+    if (inner) {
+      inner.setAttribute('contenteditable', 'true');
+      inner.focus();
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(inner);
+      sel.removeAllRanges(); sel.addRange(range);
+    }
+    const finish = () => {
+      if (!editingEl) return;
+      inner && inner.removeAttribute('contenteditable');
+      el.classList.remove('editing');
+      if (inner) layer.html = inner.innerHTML;
+      editingEl = null;
+      saveData();
+      renderProps();
+    };
+    const onBlur = () => finish();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); inner && inner.blur(); }
+      e.stopPropagation();
+    };
+    inner && inner.addEventListener('blur', onBlur, { once: true });
+    inner && inner.addEventListener('keydown', onKey);
+    el._finishEdit = finish;
+  }
+  function exitEdit() { if (editingEl && editingEl._finishEdit) editingEl._finishEdit(); editingEl = null; }
+
+  function wireShell() {
+    const vp = $('#viewport');
+    $('#frame-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-focus-frame]');
+      if (btn) { selectLayer(null); focusFrame(btn.dataset.focusFrame); }
+    });
+    $('#btn-fit')?.addEventListener('click', () => { selectLayer(null); fitAll(); });
+    $('#btn-zoom-in')?.addEventListener('click', () => { zoom = Math.min(1.2, zoom * 1.2); applyTransform(); });
+    $('#btn-zoom-out')?.addEventListener('click', () => { zoom = Math.max(0.1, zoom / 1.2); applyTransform(); });
+    const stepFrame = (dir) => {
+      const idx = data.findIndex((f) => f.id === activeFrameId);
+      const next = (idx + dir + data.length) % data.length;
+      selectLayer(null); focusFrame(data[next].id);
+    };
+    $('#btn-prev')?.addEventListener('click', () => stepFrame(-1));
+    $('#btn-next')?.addEventListener('click', () => stepFrame(1));
+    $('#btn-export')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), frames: data }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mira-showcase-round2-canvas.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $('#btn-reset')?.addEventListener('click', () => {
+      if (!confirm('恢复为最初的原型画布？本机保存的修改会被清除。')) return;
+      localStorage.removeItem(STORE_KEY);
+      location.reload();
+    });
+
+    // panning
+    let panning = false, sx = 0, sy = 0, px = 0, py = 0;
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.layer')) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      panning = true; sx = e.clientX; sy = e.clientY; px = panX; py = panY;
+      vp.classList.add('panning'); vp.setPointerCapture(e.pointerId);
+      if (selected) selectLayer(null);
+    });
+    vp.addEventListener('pointermove', (e) => {
+      if (!panning) return;
+      panX = px + (e.clientX - sx); panY = py + (e.clientY - sy); applyTransform();
+    });
+    const endPan = () => { panning = false; vp.classList.remove('panning'); };
+    vp.addEventListener('pointerup', endPan);
+    vp.addEventListener('pointercancel', endPan);
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const rect = vp.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const old = zoom;
+        zoom = Math.max(0.1, Math.min(1.4, zoom * (e.deltaY < 0 ? 1.08 : 0.93)));
+        panX = mx - (mx - panX) * (zoom / old);
+        panY = my - (my - panY) * (zoom / old);
+      } else if (e.shiftKey) {
+        panX -= e.deltaY; panY -= e.deltaX * 0.2;
+      } else {
+        panX -= e.deltaX * 0.8; panY -= e.deltaY * 0.8;
+        if (Math.abs(e.deltaX) < 1) panX += 0;
+      }
+      applyTransform();
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+      if (!selected) return;
+      const layer = layerObj(selected.frameId, selected.layerId);
+      if (!layer) return;
+      const el = layerEl(selected.frameId, selected.layerId);
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (layer.locked) return;
+        e.preventDefault();
+        const fr = frameObj(selected.frameId);
+        fr.layers = fr.layers.filter((l) => l.id !== layer.id);
+        redrawFrame(selected.frameId); saveData(); selectLayer(null);
+      } else if (e.key === 'Escape') {
+        exitEdit(); selectLayer(null);
+      } else if (e.key.startsWith('Arrow') && !layer.locked) {
+        e.preventDefault();
+        const d = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowLeft') layer.x -= d;
+        if (e.key === 'ArrowRight') layer.x += d;
+        if (e.key === 'ArrowUp') layer.y -= d;
+        if (e.key === 'ArrowDown') layer.y += d;
+        el.style.left = layer.x + 'px'; el.style.top = layer.y + 'px';
+        const px2 = $('#p-x'), py2 = $('#p-y'); if (px2) px2.value = layer.x; if (py2) py2.value = layer.y;
+        saveData();
+      }
+    });
+  }
+
+  function escapeAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+  if (clean) {
+    setupCleanFrame();
+  } else {
+    buildShell();
+    requestAnimationFrame(() => { fitAll(); });
+  }
+})();
+
+</script>
+</body>
+</html>

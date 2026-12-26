@@ -10,6 +10,7 @@ import { WritingDetailPage } from "./pages/writing/[slug]/page"
 import { LandingPage } from "./pages/landing/page"
 import { CollectionsPage } from "./pages/collections/page"
 import { EditPage } from "./pages/edit/page"
+import { ShowcasePage } from "./pages/showcase/page"
 import { AppSwitcher } from "./components/app-switcher"
 import { CategoryMenu } from "./components/category-menu"
 
@@ -100,6 +101,13 @@ const editRoute = createRoute({
   component: EditPage,
 })
 
+/** /showcase：原型 show-case（bento 网格 + 分类 + 画布入口）。 */
+const showcaseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/showcase",
+  component: ShowcasePage,
+})
+
 const writingSlugRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/writing/$slug",
@@ -118,6 +126,7 @@ const routeTree = rootRoute.addChildren([
   landingRoute,
   collectionsRoute,
   editRoute,
+  showcaseRoute,
   writingSlugRoute,
   slugRoute,
 ])
