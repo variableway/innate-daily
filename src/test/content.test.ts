@@ -23,21 +23,28 @@ describe("writing content vault", () => {
     ).toBe(true)
   })
 
-  it("derives vault and folder from the docs directory layout", () => {
-    const posts = getWritingMeta()
-    // docs/**/markdown-usage.md → vault docs，folder 是相对 vault 根的目录路径。
-    // 只断言语义（vault 归属 + folder 非空 + 以 markdown-usage 所在目录结尾），
-    // 不钉死具体层级数——docs/ 下的分区目录会随内容调整而增减。
-    const docs = posts.find((post) => post.slug === "markdown-usage")
-    expect(docs?.vault).toBe("docs")
-    expect(docs?.folder.length).toBeGreaterThan(0)
-    expect(docs?.folder.endsWith("basic")).toBe(true)
-    // docs/use-cases/** → vault use-cases，folder 同样取子目录名。
-    const useCases = posts.filter((post) => post.vault === "use-cases")
-    expect(useCases.length).toBeGreaterThan(0)
-    expect(useCases.every((post) => post.folder.length > 0)).toBe(true)
-    // docs/content/** 已删除：不再产生 content vault
+  it("derives vault, folder and category from the docs directory layout", () => {
+    const posts = getWritingMeta({ status: "all" })
+    expect(posts.length).toBeGreaterThan(0)
+    // docs/content/** 已删除：不再产生 content vault。
     expect(posts.every((post) => post.vault !== "content")).toBe(true)
+
+    const docs = posts.filter((post) => post.vault === "docs")
+    expect(docs.length).toBeGreaterThan(0)
+    // 分区目录（research / ideas / daily …）下的文档必然带 folder。
+    expect(docs.some((post) => post.folder.length > 0)).toBe(true)
+    // 「目录即分类」：category 取 folder 第一层，folder 为空时退回 vault。
+    // 只断言这条规则本身，不钉死具体文件名或层级数——分区会随内容增减。
+    expect(
+      docs.every(
+        (post) =>
+          post.category === (post.folder.split("/").filter(Boolean)[0] ?? post.vault)
+      )
+    ).toBe(true)
+
+    // use-cases vault 只在 docs/use-cases/** 存在时出现；存在则 folder 同样非空。
+    const useCases = posts.filter((post) => post.vault === "use-cases")
+    expect(useCases.every((post) => post.folder.length > 0)).toBe(true)
   })
 })
 
