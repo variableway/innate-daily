@@ -70,7 +70,8 @@ export function ShowcasePage() {
 
   return (
     <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
-      <header className="border-border flex h-12 shrink-0 items-center gap-3 border-b px-4 sm:px-6">
+      {/* 窄屏：顶部居中的悬浮切换器会压住页头，内容整体下移一格；sm 以上恢复单行。 */}
+      <header className="border-border flex min-h-12 shrink-0 items-center gap-3 border-b px-4 pt-12 sm:h-12 sm:px-6 sm:pt-0">
         <span className="text-muted-foreground hidden text-sm font-semibold sm:inline">
           原型 show-case
         </span>
