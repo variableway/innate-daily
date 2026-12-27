@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from "react"
 
 /**
  * 元素进入视口（含 rootMargin）后返回 true，只触发一次。
- * 用于按需挂载 iframe：30 个原型不必一次性渲染。
+ * 用于按需挂载 iframe：全部原型不必一次性渲染。
  * 没有 IntersectionObserver 的环境（jsdom）直接视为可见。
  */
 export function useInView(

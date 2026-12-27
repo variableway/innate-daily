@@ -4,6 +4,7 @@ import { ThemeProvider } from "@ui"
 import { ShowcasePage } from "../pages/showcase/page"
 import {
   buildCleanSrcDoc,
+  loadCanvasHtml,
   loadFrameDoc,
 } from "../lib/showcase/canvas-source"
 import {
@@ -25,8 +26,8 @@ const current = (container: HTMLElement) =>
   container.querySelector('[aria-current="true"]')?.getAttribute("data-item")
 
 describe("showcase data", () => {
-  it("把 70 个原型分到 6 类风格（Daily 30 + Mira 40）", () => {
-    expect(SHOWCASE_FRAME_COUNT).toBe(70)
+  it("把 78 个原型分到 8 类风格（Daily 30 + 看板 8 + Mira 40）", () => {
+    expect(SHOWCASE_FRAME_COUNT).toBe(78)
 
     const families = getShowcaseGroups()
     expect(families.map((group) => group.title)).toEqual([
@@ -36,10 +37,12 @@ describe("showcase data", () => {
       "拼贴与气泡",
       "空间与建筑",
       "夜色",
+      "dock 看板",
+      "其他看板",
     ])
     const frames = families.flatMap((group) => group.frames)
-    expect(new Set(frames.map((frame) => frame.id)).size).toBe(70)
-    expect(frames.filter((frame) => frame.source === "daily")).toHaveLength(30)
+    expect(new Set(frames.map((frame) => frame.id)).size).toBe(78)
+    expect(frames.filter((frame) => frame.source === "daily")).toHaveLength(38)
     expect(frames.filter((frame) => frame.source === "mira")).toHaveLength(40)
     // 每个帧都带着所属来源，画布入口靠它打开正确的画布。
     expect(frames.every((frame) => frame.roundKey)).toBe(true)
@@ -57,6 +60,32 @@ describe("showcase data", () => {
     expect(round?.cleanParam).toBe("cand")
     expect(round?.canvas).toBe("mira-cand")
     expect(round?.frames).toHaveLength(20)
+  })
+
+  it("看板的 8 个方向走画布 clean 模式（frame 参数）", async () => {
+    const round = SHOWCASE_ROUNDS.find((entry) => entry.key === "boards")
+    expect(round?.canvas).toBe("boards")
+    expect(round?.cleanParam).toBe("frame")
+    expect(round?.frames.map((frame) => frame.id)).toEqual([
+      "board-d01",
+      "board-d02",
+      "board-d03",
+      "board-b04",
+      "board-b05",
+      "board-b06",
+      "board-b07",
+      "board-b08",
+    ])
+
+    const html = await loadCanvasHtml("boards")
+    expect(html).toContain("const params = new URLSearchParams(location.search);")
+    for (const frame of round?.frames ?? []) {
+      expect(html).toContain(`id="f-${frame.id}"`)
+      expect(html).toContain(`data-frame="${frame.id}"`)
+    }
+    expect(buildCleanSrcDoc(html, "board-b06", "frame")).toContain(
+      "'clean=1&frame=board-b06'"
+    )
   })
 })
 
@@ -98,10 +127,10 @@ describe("frame doc", () => {
 })
 
 describe("showcase page", () => {
-  it("分格视图：70 格按 6 类风格分组", () => {
+  it("分格视图：78 格按 8 类风格分组", () => {
     const { container } = renderShowcase()
 
-    expect(container.querySelectorAll("[data-tile]")).toHaveLength(70)
+    expect(container.querySelectorAll("[data-tile]")).toHaveLength(78)
     expect(container.querySelectorAll("[data-item]")).toHaveLength(0)
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent)
@@ -115,15 +144,25 @@ describe("showcase page", () => {
     expect(container.querySelectorAll("[data-tile]")).toHaveLength(7)
 
     fireEvent.click(screen.getByRole("button", { name: /全部/ }))
-    expect(container.querySelectorAll("[data-tile]")).toHaveLength(70)
+    expect(container.querySelectorAll("[data-tile]")).toHaveLength(78)
   })
 
-  it("画布视图：侧边栏 70 个名称，← → 切换", () => {
+  it("分格视图：看板两类各 3 格和 5 格", () => {
+    const { container } = renderShowcase()
+
+    fireEvent.click(screen.getByRole("button", { name: /dock 看板/ }))
+    expect(container.querySelectorAll("[data-tile]")).toHaveLength(3)
+
+    fireEvent.click(screen.getByRole("button", { name: /其他看板/ }))
+    expect(container.querySelectorAll("[data-tile]")).toHaveLength(5)
+  })
+
+  it("画布视图：侧边栏 78 个名称，← → 切换", () => {
     const { container } = renderShowcase()
     const [first, second] = getShowcaseGroups()[0].frames
 
     fireEvent.click(screen.getByRole("tab", { name: "画布" }))
-    expect(container.querySelectorAll("[data-item]")).toHaveLength(70)
+    expect(container.querySelectorAll("[data-item]")).toHaveLength(78)
     expect(current(container)).toBe(first.id)
 
     fireEvent.keyDown(document, { key: "ArrowRight" })
@@ -137,8 +176,17 @@ describe("showcase page", () => {
     const { container } = renderShowcase()
 
     fireEvent.click(container.querySelector('[data-tile="lp-h03"]')!)
-    expect(container.querySelectorAll("[data-item]")).toHaveLength(70)
+    expect(container.querySelectorAll("[data-item]")).toHaveLength(78)
     expect(current(container)).toBe("lp-h03")
+  })
+
+  it("分格里点一格看板：进入画布并选中它", () => {
+    const { container } = renderShowcase()
+
+    fireEvent.click(container.querySelector('[data-tile="board-b07"]')!)
+    expect(container.querySelectorAll("[data-item]")).toHaveLength(78)
+    expect(current(container)).toBe("board-b07")
+    expect(screen.getByRole("button", { name: "编辑画布" })).toBeTruthy()
   })
 
   it("画布视图：点侧边栏名称切换", () => {

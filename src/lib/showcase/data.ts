@@ -8,7 +8,7 @@ import type {
 
 /**
  * 原型 show-case 的数据入口。
- * - frames.json：三个 Daily 原型画布 + mira-workspace 的三套 show-case，只含元数据；
+ * - frames.json：三个 Daily 原型画布 + 看板画布 + mira-workspace 的三套 show-case，只含元数据；
  * - 画布 HTML 在 src/data/showcase/canvas/，快照在 src/data/showcase/frames/，
  *   由 canvas-source.ts 按需内联；
  * - families.json：按气质做的策展分类（和 Collections 的固定分类一样，不是从数据推导的）。
@@ -60,7 +60,7 @@ export function findShowcaseRound(key: string): ShowcaseRound | null {
   return SHOWCASE_ROUNDS.find((round) => round.key === key) ?? null
 }
 
-/** 按气质分组的 6 类风格。 */
+/** 按气质分组的 8 类风格。 */
 export function getShowcaseGroups(): ShowcaseGroup[] {
   return SHOWCASE_FAMILIES.map((family) => ({
     key: family.key,

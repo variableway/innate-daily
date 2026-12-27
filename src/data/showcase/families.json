@@ -111,6 +111,28 @@
         "cand-12",
         "cand-18"
       ]
+    },
+    {
+      "key": "board-dock",
+      "title": "dock 看板",
+      "line": "导航停靠在一条坞里，看板在主区。三种坞的摆法：左舷、底坞、顶坞。",
+      "ids": [
+        "board-d01",
+        "board-d02",
+        "board-d03"
+      ]
+    },
+    {
+      "key": "board-other",
+      "title": "其他看板",
+      "line": "不用 dock 的五种看板：泳道、仪表盘、时间轴、收件箱、日历。",
+      "ids": [
+        "board-b04",
+        "board-b05",
+        "board-b06",
+        "board-b07",
+        "board-b08"
+      ]
     }
   ]
 }

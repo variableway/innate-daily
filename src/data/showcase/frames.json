@@ -846,6 +846,105 @@
           "source": "mira"
         }
       ]
+    },
+    {
+      "key": "boards",
+      "title": "看板 · 8 个方向",
+      "short": "看板",
+      "note": "同一批内容（五个集合 27 条）换八种看板：dock 三种摆法，加泳道、仪表盘、时间轴、收件箱、日历。",
+      "canvas": "boards",
+      "cleanParam": "frame",
+      "canvasNote": "看板画廊：8 帧按顺序排开；每一帧是独立 HTML，带 ?frame=编号 只看一帧",
+      "frames": [
+        {
+          "id": "board-d01",
+          "no": "D1",
+          "name": "左舷 · 流水线",
+          "en": "Left Rail Pipeline",
+          "mood": "dock · 深色终端 · 三列流水线",
+          "w": 1440,
+          "h": 960,
+          "summary": "左侧竖向图标坞加右侧工具坞，中间是想到的 / 在做的 / 做完了三列流水线；标了草稿的算在做的，其余算做完了。",
+          "source": "daily"
+        },
+        {
+          "id": "board-d02",
+          "no": "D2",
+          "name": "底坞 · 卡片墙",
+          "en": "Bottom Dock Wall",
+          "mood": "dock · 明亮暖色 · 封面卡片墙",
+          "w": 1440,
+          "h": 1120,
+          "summary": "底部居中停靠栏切换五个集合，主区是带封面的卡片墙；dock 里选中哪个集合，哪一叠卡片就提亮。",
+          "source": "daily"
+        },
+        {
+          "id": "board-d03",
+          "no": "D3",
+          "name": "顶坞 · 明细表",
+          "en": "Top Dock Ledger",
+          "mood": "dock · 冷白精确 · 27 条明细表",
+          "w": 1440,
+          "h": 1240,
+          "summary": "顶部停靠条加左侧筛选栏，主区是可排序的条目明细表：一张表看完 27 条的集合、阶段、状态、日期、标签。",
+          "source": "daily"
+        },
+        {
+          "id": "board-b04",
+          "no": "B4",
+          "name": "泳道 · 矩阵",
+          "en": "Swimlane Matrix",
+          "mood": "蓝图工程 · 泳道矩阵",
+          "w": 1440,
+          "h": 1320,
+          "summary": "五个集合五条泳道乘三个阶段三列的矩阵看板，每格放编号条目；空格不补，只标示例。",
+          "source": "daily"
+        },
+        {
+          "id": "board-b05",
+          "no": "B5",
+          "name": "仪表盘 · 数字",
+          "en": "Metrics Dashboard",
+          "mood": "暗色数据 · 指标与趋势",
+          "w": 1440,
+          "h": 1000,
+          "summary": "五张指标卡加阶段分布、月度活动、集合占比和最近更新列表；所有数字都从真实条目算出来，没有的月份留空。",
+          "source": "daily"
+        },
+        {
+          "id": "board-b06",
+          "no": "B6",
+          "name": "时间轴 · 五轨",
+          "en": "Five-Track Timeline",
+          "mood": "纸本手记 · 按月五轨",
+          "w": 1440,
+          "h": 900,
+          "summary": "五条轨道挂在一条按月刻度的时间轴上，条目是轴上的小旗标；没标日期的单独放在右侧。",
+          "source": "daily"
+        },
+        {
+          "id": "board-b07",
+          "no": "B7",
+          "name": "收件箱 · 分拣",
+          "en": "Inbox Triage",
+          "mood": "手写方格 · 草稿与归档",
+          "w": 1440,
+          "h": 1000,
+          "summary": "左边是 5 篇草稿的大卡片带手写批注，右边是 22 条已归档的紧凑列表；草稿进左边，写完的进右边。",
+          "source": "daily"
+        },
+        {
+          "id": "board-b08",
+          "no": "B8",
+          "name": "日历 · 热力",
+          "en": "Calendar Heatmap",
+          "mood": "浅灰安静 · 周列热力",
+          "w": 1440,
+          "h": 980,
+          "summary": "贡献图式的周列热力加月度小结和集合图例；一天一个格子，有更新的日子点上集合颜色的点。",
+          "source": "daily"
+        }
+      ]
     }
   ]
 }
