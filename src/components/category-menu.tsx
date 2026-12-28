@@ -41,6 +41,7 @@ interface MenuOption {
 
 /**
  * 全局悬浮菜单：底部居中的半透明毛玻璃胶囊。
+ * - 外形与顶部的视图切换（app-switcher.tsx）保持一致：同高、同底色、选项是同一种选中态
  * - 左段 Notes / Collections 视图切换；在 /collections 页自动切到 Collections 视图
  * - Notes 选项 = 笔记分类（category）；Collections 选项 = Featured / 分类 / 分组（source）
  * - 单击选项跳转对应列表页并带上筛选；超出宽度用箭头横向滑动
@@ -259,10 +260,10 @@ export function CategoryMenu() {
       <div
         title="双击展开全部选项"
         onDoubleClick={() => setOpen((v) => !v)}
-        className="border-border bg-background/60 flex h-9 max-w-[calc(100vw-2rem)] items-center gap-0.5 rounded-full border px-1.5 shadow-lg backdrop-blur-md"
+        className="border-border bg-background/80 shadow-lg flex h-8 max-w-[calc(100vw-2rem)] items-center gap-0.5 rounded-full border p-0.5 backdrop-blur-md"
       >
         {/* Notes / Collections：单击向上弹出下拉切换 */}
-        <div className="relative shrink-0">
+        <div className="relative flex shrink-0 items-center self-stretch">
           {viewMenuOpen ? (
             <div className="border-border bg-popover/80 absolute bottom-full left-0 mb-2 w-40 rounded-xl border p-1.5 shadow-xl backdrop-blur-md">
               <ViewOption
@@ -294,7 +295,7 @@ export function CategoryMenu() {
             aria-label="切换 Notes / Collections"
             aria-expanded={viewMenuOpen}
             onClick={() => setViewMenuOpen((v) => !v)}
-            className="text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-1 rounded-full px-2 py-1 text-xs transition-colors"
+            className="text-muted-foreground hover:text-foreground flex h-full items-center gap-1.5 rounded-full px-2.5 text-xs whitespace-nowrap transition-colors"
           >
             {view === "notes" ? (
               <SoftPenLine className="size-3.5" data-icon />
@@ -328,7 +329,7 @@ export function CategoryMenu() {
         <div
           ref={stripRef}
           onScroll={updateArrows}
-          className="no-scrollbar flex items-center gap-0.5 overflow-x-auto"
+          className="no-scrollbar flex h-full items-center gap-0.5 overflow-x-auto"
         >
           {options.map((option) => (
             <button
@@ -337,8 +338,9 @@ export function CategoryMenu() {
               onClick={option.onSelect}
               data-active={option.active}
               className={cn(
-                "text-muted-foreground hover:text-foreground hover:bg-accent flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs capitalize transition-colors",
-                option.active && "bg-accent text-foreground font-medium"
+                "text-muted-foreground hover:text-foreground flex h-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs whitespace-nowrap capitalize transition-colors",
+                // 选中态与顶部切换器同一种（卡片底 + 中等字重）；阴影会被横向滚动区裁掉，所以不加。
+                option.active && "bg-card text-foreground font-medium"
               )}
             >
               <option.icon
