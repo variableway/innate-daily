@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { cn } from "@ui"
-import { SoftLayers, SoftLayoutGrid, SoftPenLine } from "./icons/soft-icons"
+import { SoftCalendar, SoftLayers, SoftLayoutGrid, SoftPenLine } from "./icons/soft-icons"
 
 /**
- * 全局悬浮视图切换：日常（笔记） ⇄ Collections（作品） ⇄ 原型 show-case。
+ * 全局悬浮视图切换：日常（笔记） ⇄ Daily（每日亮点） ⇄ Collections（作品） ⇄ 原型 show-case。
  * 由 RootLayout 固定在页面顶部居中，任何页面都存在。
  * 本地编辑入口在侧栏底部的 Settings 里（sidebar-settings.tsx）。
  */
@@ -11,9 +11,10 @@ export function AppSwitcher({ className }: { className?: string }) {
   const pathname = useLocation({ select: (location) => location.pathname })
   const navigate = useNavigate()
   const onCollections = pathname.startsWith("/collections")
+  const onDaily = pathname.startsWith("/daily")
   const onShowcase = pathname.startsWith("/showcase")
 
-  const onWriting = !onCollections && !onShowcase
+  const onWriting = !onCollections && !onDaily && !onShowcase
 
   const itemClass = (active: boolean) =>
     cn(
@@ -40,6 +41,17 @@ export function AppSwitcher({ className }: { className?: string }) {
       >
         <SoftPenLine className="size-3.5 shrink-0" data-icon />
         日常
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={onDaily}
+        title="Daily"
+        className={itemClass(onDaily)}
+        onClick={() => navigate({ to: "/daily", search: {} })}
+      >
+        <SoftCalendar className="size-3.5 shrink-0" data-icon />
+        Daily
       </button>
       <button
         type="button"

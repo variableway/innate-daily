@@ -19,6 +19,18 @@ const docFiles = {
     eager: true,
     import: "default",
   }),
+  // 新展区：daily（已提升的每日亮点）与 playbook（coding base framework）。
+  // 漏掉这两条会让 pnpm dev:docs / build:docs 静默少读两个展区。
+  ...import.meta.glob("../../../docs/daily/**/*.{md,mdx}", {
+    query: "?raw",
+    eager: true,
+    import: "default",
+  }),
+  ...import.meta.glob("../../../docs/playbook/**/*.{md,mdx}", {
+    query: "?raw",
+    eager: true,
+    import: "default",
+  }),
 } as Record<string, string>
 
 export const writingSource = "docs" as const

@@ -1,0 +1,16 @@
+/* Typography primitives: no color, radius, spacing or component rules. */
+:root {
+  --font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --type-xs: 0.6875rem;
+  --type-sm: 0.75rem;
+  --type-md: 0.8125rem;
+  --type-lg: 0.9375rem;
+  --type-xl: 1.125rem;
+  --leading-compact: 1rem;
+  --leading-body: 1.5rem;
+  --leading-relaxed: 1.625rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+}

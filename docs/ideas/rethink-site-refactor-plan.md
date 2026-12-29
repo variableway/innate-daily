@@ -5,7 +5,8 @@ date: 2026-12-15
 author: Innate Team
 category: research
 tags: [research, planning, site-structure, issue-17]
-status: draft
+status: published
+stage: output
 excerpt: "对应 issue #17 的重构规划：基于三路调研（idea→output 流水线、每日计划与记录、Skills 区域与 dogfooding），给出新的站点信息架构、Landing Page 方案、内容目录映射与分阶段落地计划。"
 ---
 
@@ -315,3 +316,31 @@ tags 交集关联、编辑器写回、`VITE_WRITING_SOURCE` —— 全部保持�
    gitignore）是否按新分区回迁，还是全部重写？
 5. **导航形态**：顶部胶囊条 + 底部 CategoryMenu 两层是否过重？
    或合并为单层（P2 时用现有三主题做 A/B 走查再定）。
+
+## 8. 决策记录（2026-12-16）
+
+以下决策已落地，实现与本节为准；与前文冲突处以前文为历史记录。
+
+1. **隐私边界（关闭开放问题 1）——原始笔记私有，只有亮点公开。**
+   仓库是公开的，且每次推送 `main` 都会构建并部署到 GitHub Pages，
+   而 `status: draft` 只影响列表可见性：全部内容都被 `docs/**` 的 eager glob
+   打进 bundle，`getWriting()` 也不按 status 过滤。因此 draft 不等于私密。
+   结论：原始 daily 笔记放仓库根 `private/daily/`（已 gitignore，不被任何 glob
+   收录，`/edit` 的 `EXCLUDED_DIRS` 也排除它）；只有「亮点」段被提升到
+   `docs/daily/YYYY-MM-DD.md`（`status: published` + `stage: output`）。
+   `src/test/private-boundary.test.ts` 守住这条边界。
+2. **`/daily` 收缩为只读投影。** §4.4 的 Plan/Do/Shutdown 三态、容量条、
+   进度条与顺延分栏都发生在私密文件里（状态用 frontmatter `phase` 声明，
+   不从正文推断），公开站只渲染被提升的亮点 + 日期条。
+3. **`stage` 已实现**：`types.ts` / `parser.ts` / `parse-post.ts`（缺省按展区
+   推导：ideas → inbox，其余 → output）/ `filter-posts.ts` / `?stage=`。
+   进 output 只翻字段，不迁文件。
+4. **P0 已解除**：`pnpm test` 从 76 passed / 2 failed 转为全绿；失败原因是
+   文档全是 `status: draft`，以及 `content.test.ts` 钉死了已删除的
+   `markdown-usage` / `basic` / `use-cases`。测试已改为语义断言。
+5. **`docs` 构建模式补齐**：`bundled-files.docs.ts` 原先只 glob
+   tutorials / research / ideas，会让 `daily/` 与 `playbook/` 在
+   `pnpm dev:docs` / `build:docs` 下静默消失，现已补上。
+6. **待定**：Skills 归组（问题 2）、社媒出口深度（问题 3）、
+   旧内容回迁（问题 4）、导航形态（问题 5）仍未决定。
+

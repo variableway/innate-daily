@@ -38,6 +38,7 @@ export function WritingPage() {
     vault: post.vault,
     folder: post.folder,
     status: post.status,
+    stage: post.stage,
   }))
 
   return (
@@ -53,6 +54,7 @@ export function WritingPage() {
             folder: next.folder ?? undefined,
             category: next.category ?? undefined,
             tag: next.tag ?? undefined,
+            stage: next.stage ?? undefined,
           },
           replace: true,
         })

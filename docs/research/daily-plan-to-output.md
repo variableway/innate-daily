@@ -5,7 +5,7 @@ date: 2026-12-15
 author: Innate Team
 category: research
 tags: [research, daily-planning, journaling, build-in-public, issue-17]
-status: draft
+status: published
 excerpt: 调研 Sunsama、Amazing Marvin、Tweek、Day One、Five Minute Journal 等产品如何结构化"计划→执行→记录→分享"每日闭环，提炼 re-think-daily 站点可复用的模式与应规避的后端依赖做法。
 ---
 

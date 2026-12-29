@@ -6,6 +6,8 @@ export interface FilterablePost {
   tags: string[]
   vault?: string
   folder?: string
+  /** 流水线阶段：inbox | action | output。 */
+  stage?: string
 }
 
 export interface WritingListFilter {
@@ -13,6 +15,7 @@ export interface WritingListFilter {
   category?: string | null
   tag?: string | null
   folder?: string | null
+  stage?: string | null
 }
 
 export function postFolderId(post: Pick<FilterablePost, "vault" | "folder">): string {
@@ -28,6 +31,7 @@ export function filterWritingPosts<T extends FilterablePost>(
   return posts.filter((post) => {
     if (filter.category && post.category !== filter.category) return false
     if (filter.tag && !post.tags.includes(filter.tag)) return false
+    if (filter.stage && post.stage !== filter.stage) return false
     if (filter.folder) {
       const id = postFolderId(post)
       if (id !== filter.folder && !id.startsWith(`${filter.folder}/`)) return false

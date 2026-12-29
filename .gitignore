@@ -28,3 +28,7 @@ kit/
 # 本地参考资料（含外部克隆仓库，不入库）
 references/
 docs_backup/
+
+# 私密笔记：仓库是公开的，且每次推送 main 都会构建并部署到 GitHub Pages，
+# 因此原始 daily 笔记必须留在构建产物之外（不被任何 glob 收录、不入库）。
+private/

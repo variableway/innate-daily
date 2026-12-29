@@ -1,5 +1,5 @@
 import { deriveExcerpt, extractToc, parseFrontmatter } from "./parser"
-import type { PostMeta } from "./types"
+import type { PostMeta, PostStage } from "./types"
 import {
   resolveWritingSource,
   type WritingSource,
@@ -15,8 +15,20 @@ export interface WritingPost extends PostMeta {
   toc: Array<{ id: string; text: string; level: number }>
   vault: WritingVault
   folder: string
+  /** 流水线阶段：frontmatter 显式声明优先，否则按展区推导（见 defaultStageForFolder）。 */
+  stage: PostStage
   /** frontmatter 里声明的原始分类（仅留作参考；分组以目录为准）。 */
   metaCategory?: string
+}
+
+/**
+ * 缺省阶段：ideas 展区是想法入口（inbox），其余展区都是成品（output）。
+ * frontmatter 里显式声明的 stage 覆盖这条推导。
+ *
+ * 进 output 只翻 stage，不迁文件——ideas 区保留「曾经想过的所有事」。
+ */
+export function defaultStageForFolder(folder: string): PostStage {
+  return folder.split("/").filter(Boolean)[0] === "ideas" ? "inbox" : "output"
 }
 
 /**
@@ -118,6 +130,7 @@ export function parseWritingFile(
     metaCategory: meta.category && meta.category !== category ? meta.category : undefined,
     vault,
     folder,
+    stage: meta.stage ?? defaultStageForFolder(folder),
     type,
     content: body,
     toc: extractToc(body),

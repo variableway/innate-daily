@@ -21,7 +21,15 @@ interface PermissionAwareHandle extends FileSystemDirectoryHandle {
 
 /** 仓库里可编辑的固定入口（相对仓库根）。 */
 const COLLECTIONS_PATH = "src/data/collections.json"
-const EXCLUDED_DIRS = new Set(["node_modules", ".git", "dist", "site", "references"])
+/** private/ 是私密笔记目录（不入库、不进构建）：/edit 拿到目录授权后也不应列出来。 */
+const EXCLUDED_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "site",
+  "references",
+  "private",
+])
 
 const NEW_ARTICLE_TEMPLATE = `---
 title: "文章标题"

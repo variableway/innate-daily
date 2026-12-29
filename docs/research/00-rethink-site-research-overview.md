@@ -5,7 +5,7 @@ date: 2026-12-15
 author: Innate Team
 category: research
 tags: [research, site-structure, landing-page, issue-17]
-status: draft
+status: published
 excerpt: "对应 issue #17 的总纲：idea→output 流水线、每日计划与记录、Skills 区域与 solve-own-problem 三路调研的索引与跨报告结论，配套重构规划 rethink-site-refactor-plan.md。"
 ---
 

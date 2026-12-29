@@ -1,0 +1,110 @@
+/*
+ * Mira color and elevation tokens.
+ * Typography lives in fonts.css; radii and Dock spacing live in radii.css.
+ * Components consume the semantic mappings exposed in globals.css.
+ */
+:root {
+  --background: oklch(0.988 0.002 260);
+  --foreground: oklch(0.25 0.014 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.25 0.014 270);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.25 0.014 270);
+  --primary: oklch(0.55 0.205 263);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-hover: oklch(0.49 0.21 263);
+  --primary-soft: oklch(0.955 0.022 263);
+  --primary-softer: oklch(0.975 0.012 263);
+  --secondary: oklch(0.965 0.004 260);
+  --secondary-foreground: oklch(0.37 0.014 270);
+  --muted: oklch(0.965 0.004 260);
+  --muted-foreground: oklch(0.52 0.015 270);
+  --subtle-foreground: oklch(0.46 0.016 270);
+  --accent: oklch(0.955 0.018 263);
+  --accent-foreground: oklch(0.43 0.12 263);
+  --destructive: oklch(0.58 0.21 27);
+  --destructive-soft: oklch(0.96 0.025 27);
+  --border: oklch(0.915 0.006 260);
+  --border-strong: oklch(0.865 0.008 260);
+  --input: oklch(0.915 0.006 260);
+  --ring: oklch(0.55 0.205 263 / 0.25);
+  --canvas: oklch(0.988 0.002 260);
+  --sidebar: oklch(0.975 0.003 260);
+  --rail: oklch(0.962 0.004 260);
+  --surface-hover: oklch(0.955 0.006 260);
+  --surface-active: oklch(0.94 0.018 263);
+  --surface-raised: oklch(1 0 0);
+  --overlay: oklch(0.18 0.01 270 / 0.35);
+  --success: oklch(0.47 0.12 158);
+  --success-soft: oklch(0.955 0.035 158);
+  --warning: oklch(0.5 0.13 72);
+  --warning-soft: oklch(0.965 0.04 86);
+  --agent-violet: oklch(0.6 0.2 295);
+  --agent-violet-soft: oklch(0.955 0.035 295);
+  --agent-orange: oklch(0.7 0.15 55);
+  --agent-orange-soft: oklch(0.96 0.035 65);
+  --agent-yellow: oklch(0.74 0.15 88);
+  --agent-yellow-soft: oklch(0.97 0.045 95);
+  --agent-cyan: oklch(0.66 0.12 215);
+  --agent-cyan-soft: oklch(0.955 0.03 215);
+  --agent-pink: oklch(0.64 0.18 10);
+  --agent-pink-soft: oklch(0.96 0.025 10);
+  --shadow-xs: 0 1px 2px oklch(0.25 0.014 270 / 0.04);
+  --shadow-card: 0 1px 2px oklch(0.25 0.014 270 / 0.025), 0 8px 28px oklch(0.25 0.014 270 / 0.035);
+  --shadow-panel: -12px 0 40px oklch(0.25 0.014 270 / 0.07);
+  --shadow-composer: 0 8px 36px oklch(0.25 0.014 270 / 0.07), 0 1px 3px oklch(0.25 0.014 270 / 0.05);
+  --shadow-dock: 0 1px 2px oklch(0.25 0.014 270 / 0.04), 0 10px 30px oklch(0.25 0.014 270 / 0.055);
+}
+
+.dark {
+  --background: oklch(0.19 0.012 270);
+  --foreground: oklch(0.94 0.004 260);
+  --card: oklch(0.225 0.012 270);
+  --card-foreground: oklch(0.94 0.004 260);
+  --popover: oklch(0.235 0.012 270);
+  --popover-foreground: oklch(0.94 0.004 260);
+  --primary: oklch(0.67 0.17 263);
+  --primary-foreground: oklch(0.18 0.02 263);
+  --primary-hover: oklch(0.72 0.15 263);
+  --primary-soft: oklch(0.29 0.05 263);
+  --primary-softer: oklch(0.25 0.035 263);
+  --secondary: oklch(0.27 0.012 270);
+  --secondary-foreground: oklch(0.83 0.008 260);
+  --muted: oklch(0.27 0.012 270);
+  --muted-foreground: oklch(0.66 0.012 260);
+  --subtle-foreground: oklch(0.76 0.01 260);
+  --accent: oklch(0.29 0.05 263);
+  --accent-foreground: oklch(0.82 0.08 263);
+  --destructive: oklch(0.67 0.18 27);
+  --destructive-soft: oklch(0.29 0.06 27);
+  --border: oklch(0.31 0.012 270);
+  --border-strong: oklch(0.38 0.014 270);
+  --input: oklch(0.31 0.012 270);
+  --ring: oklch(0.67 0.17 263 / 0.35);
+  --canvas: oklch(0.18 0.012 270);
+  --sidebar: oklch(0.205 0.012 270);
+  --rail: oklch(0.17 0.012 270);
+  --surface-hover: oklch(0.27 0.014 270);
+  --surface-active: oklch(0.3 0.045 263);
+  --surface-raised: oklch(0.235 0.012 270);
+  --overlay: oklch(0.1 0.01 270 / 0.65);
+  --success: oklch(0.7 0.12 158);
+  --success-soft: oklch(0.28 0.045 158);
+  --warning: oklch(0.75 0.12 72);
+  --warning-soft: oklch(0.29 0.045 72);
+  --agent-violet: oklch(0.72 0.16 295);
+  --agent-violet-soft: oklch(0.29 0.055 295);
+  --agent-orange: oklch(0.76 0.13 55);
+  --agent-orange-soft: oklch(0.29 0.05 55);
+  --agent-yellow: oklch(0.8 0.13 88);
+  --agent-yellow-soft: oklch(0.29 0.05 88);
+  --agent-cyan: oklch(0.75 0.11 215);
+  --agent-cyan-soft: oklch(0.28 0.04 215);
+  --agent-pink: oklch(0.73 0.15 10);
+  --agent-pink-soft: oklch(0.29 0.05 10);
+  --shadow-xs: 0 1px 2px oklch(0 0 0 / 0.2);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.16), 0 8px 28px oklch(0 0 0 / 0.1);
+  --shadow-panel: -12px 0 40px oklch(0 0 0 / 0.25);
+  --shadow-composer: 0 8px 36px oklch(0 0 0 / 0.22), 0 1px 3px oklch(0 0 0 / 0.2);
+  --shadow-dock: 0 1px 2px oklch(0 0 0 / 0.2), 0 10px 30px oklch(0 0 0 / 0.18);
+}

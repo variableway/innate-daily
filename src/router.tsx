@@ -9,7 +9,9 @@ import { WritingPage } from "./pages/writing/page"
 import { WritingDetailPage } from "./pages/writing/[slug]/page"
 import { LandingPage } from "./pages/landing/page"
 import { CollectionsPage } from "./pages/collections/page"
+import { DailyPage } from "./pages/daily/page"
 import { EditPage } from "./pages/edit/page"
+import { SkillBuilderPage } from "./pages/skill/page"
 import { ShowcasePage } from "./pages/showcase/page"
 import { AppSwitcher } from "./components/app-switcher"
 import { CategoryMenu } from "./components/category-menu"
@@ -21,6 +23,8 @@ export interface WritingSearch {
   category?: string
   tag?: string
   slug?: string
+  /** 流水线阶段筛选：inbox | action | output。 */
+  stage?: string
 }
 
 export function validateWritingSearch(search: Record<string, unknown>): WritingSearch {
@@ -31,6 +35,7 @@ export function validateWritingSearch(search: Record<string, unknown>): WritingS
     category: pick("category"),
     tag: pick("tag"),
     slug: pick("slug"),
+    stage: pick("stage"),
   }
 }
 
@@ -40,6 +45,11 @@ export interface CollectionsSearch {
   category?: string
   tag?: string
   featured?: string
+}
+
+/** /daily 的筛选同模型：只按日期选一天。 */
+export interface DailySearch {
+  date?: string
 }
 
 function validateCollectionsSearch(search: Record<string, unknown>): CollectionsSearch {
@@ -95,10 +105,28 @@ const collectionsRoute = createRoute({
   validateSearch: validateCollectionsSearch,
 })
 
+/** /daily：每日亮点的只读投影，?date= 选中某一天（缺省取最新）。 */
+const dailyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/daily",
+  component: DailyPage,
+  validateSearch: (search: Record<string, unknown>): DailySearch => ({
+    date:
+      typeof search.date === "string" && search.date ? search.date : undefined,
+  }),
+})
+
 const editRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/edit",
   component: EditPage,
+})
+
+/** /skill：面向小白的静态 SKILL 创建向导（纯前端，不访问网络）。 */
+const skillRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/skill",
+  component: SkillBuilderPage,
 })
 
 /** /showcase：原型 show-case（bento 网格 + 分类 + 画布入口）。 */
@@ -125,7 +153,9 @@ const routeTree = rootRoute.addChildren([
   writingRoute,
   landingRoute,
   collectionsRoute,
+  dailyRoute,
   editRoute,
+  skillRoute,
   showcaseRoute,
   writingSlugRoute,
   slugRoute,

@@ -1,0 +1,13 @@
+/* Semantic radii and Dock rhythm. */
+:root {
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+  --radius-dock: 1rem;
+  --radius-popover: 0.875rem;
+  --radius-pill: 999px;
+  --radius: var(--radius-card);
+  --dock-gap: 0.75rem;
+  --dock-padding: 0.75rem;
+  --dock-item-gap: 0.375rem;
+}

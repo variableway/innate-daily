@@ -5,7 +5,7 @@ date: 2026-12-15
 author: Innate Team
 category: research
 tags: [research, idea-inbox, pipeline, information-architecture, landing-page, issue-17]
-status: draft
+status: published
 excerpt: 调研 Tana、Heptabase、Capacities、Reflect、Obsidian Publish/数字花园、Backlog.md、Napkin、PARA 等真实产品的 idea 捕获→行动→成品流水线与首屏结构，为 issue #17 的四段式 Idea Management（Inbox→Action→Output→Input/Output）提供可借鉴模式。
 ---
 

@@ -96,6 +96,7 @@ export function BlogPageClient({
   const filterTag = filters.tag ?? null
   const filterCategory = filters.category ?? null
   const filterFolder = filters.folder ?? null
+  const filterStage = filters.stage ?? null
   const [activeSlug, setActiveSlug] = useState(initialSlug ?? posts[0]?.slug ?? "")
   const [mobileDetail, setMobileDetail] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
@@ -126,8 +127,9 @@ export function BlogPageClient({
         category: filterCategory,
         tag: filterTag,
         folder: filterFolder,
+        stage: filterStage,
       }),
-    [posts, query, filterCategory, filterTag, filterFolder]
+    [posts, query, filterCategory, filterTag, filterFolder, filterStage]
   )
 
   useEffect(() => {

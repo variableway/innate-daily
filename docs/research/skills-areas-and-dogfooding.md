@@ -5,7 +5,7 @@ date: 2026-12-15
 author: Innate Team
 category: research
 tags: [research, skills, dogfooding, landing-page, information-architecture, issue-17]
-status: draft
+status: published
 excerpt: 调研 Agent Skills 生态、个人知识/框架站点与 dogfooding 首屏表达，为 issue #17 的 Landing Page、Personal 区域划分（Coding 框架 / SKILLS 三分）提供可借鉴模式。
 ---
 

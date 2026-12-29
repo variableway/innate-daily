@@ -1,4 +1,4 @@
-import type { PostMeta } from "./types"
+import type { PostMeta, PostStage } from "./types"
 
 /**
  * 统一换行符：Windows 检出（core.autocrlf=true）下 markdown 是 CRLF，
@@ -82,6 +82,11 @@ export function parseFrontmatter(content: string): { meta: PostMeta; body: strin
         data.status === "draft" || data.status === "archived"
           ? data.status
           : "published",
+      // 未知取值一律忽略，交给 parse-post 按展区推导缺省阶段。
+      stage:
+        data.stage === "inbox" || data.stage === "action" || data.stage === "output"
+          ? (data.stage as PostStage)
+          : undefined,
     },
     body,
   }
