@@ -48,7 +48,7 @@ interface CategoryFilterProps {
   onFilterChange: (key: string) => void
 }
 
-/** 风格分类：全部 + 8 类风格，每类带数量。 */
+/** 风格分类：全部 + 9 类风格，每类带数量。 */
 export function CategoryFilter({
   groups,
   filter,
